@@ -1,5 +1,5 @@
 // Sauvegarde locale. Rien ne quitte l'appareil.
-import { DOMAINES, TEINTS, CHEVEUX, DECORS } from "./donnees.js";
+import { DOMAINES, TEINTS, CHEVEUX, DECORS, TENUES } from "./donnees.js";
 import { existe } from "./visuels.js";
 import { cleJour, decaler, joursValides, xpTotal, niveau, gain } from "./regles.js";
 const CLE = "sept-fois:v1";
@@ -25,7 +25,7 @@ function nettoyer(x) {
     (v.faits[j] ??= {})[k] = { xp: entier(e.xp, 0, 20, 0), courte: e.courte === true, nom: texte(e.nom, 60) || "Quête" };
   for (const r of liste(x.recompenses)) if (objet(r) && id(r.id) && texte(r.nom, 80)) v.recompenses.push({ id: r.id, nom: texte(r.nom, 80), niveau: entier(r.niveau, 2, 99, 2), prise: r.prise === true });
   const p = objet(x.perso) ? x.perso : {};
-  if (TEINTS[p.teint]) v.perso.teint = p.teint; if (CHEVEUX[p.cheveux]) v.perso.cheveux = p.cheveux; if (DECORS.some(d => d.id === p.decor)) v.perso.decor = p.decor; v.perso.tenue = entier(p.tenue, 0, 3, 0);
+  if (TEINTS[p.teint]) v.perso.teint = p.teint; if (CHEVEUX[p.cheveux]) v.perso.cheveux = p.cheveux; if (DECORS.some(d => d.id === p.decor)) v.perso.decor = p.decor; if (TENUES.some(t => t.n === p.tenue)) v.perso.tenue = p.tenue;
   v.niveauVu = entier(x.niveauVu, 1, 99, 1); v.retourVu = texte(x.retourVu, 10); v.installationVue = x.installationVue === true;
   return v;
 }

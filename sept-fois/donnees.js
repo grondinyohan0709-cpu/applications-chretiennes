@@ -46,8 +46,14 @@ Exemple :
 Marcher 20 minutes ; Marcher 5 minutes ; moyen ; 3 fois par semaine`;
 
 // Un titre parle des habitudes, jamais de la foi de la personne.
-export const TITRES = [[1, "Premier pas"], [5, "Bonne foulée"], [10, "Souffle long"], [15, "Main ferme"], [20, "Route tracée"]];
-export const TENUES = [{ n: 1, niveau: 1, nom: "Tunique de lin" }, { n: 2, niveau: 5, nom: "Sac et bâton" }, { n: 3, niveau: 10, nom: "Manteau et lampe" }];
+export const TITRES = [[1, "Premier pas"], [5, "Bonne foulée"], [10, "Souffle long"], [15, "Main ferme"], [20, "Route tracée"], [25, "Cap tenu"], [30, "Cœur à l’ouvrage"], [40, "Longue haleine"], [50, "Au long cours"]];
+// n : numéro de l'image, à ne jamais changer (il est enregistré chez les utilisateurs). masque : la figurine d'origine, 1, 2 ou 3.
+// Pour ajouter une étape, prendre un niveau libre : déplacer un ancien niveau retirerait une tenue déjà gagnée.
+export const TENUES = [
+  { n: 1, masque: 1, niveau: 1, nom: "Tunique de lin" }, { n: 4, masque: 1, niveau: 2, nom: "Tunique sauge" }, { n: 2, masque: 2, niveau: 5, nom: "Sac et bâton" },
+  { n: 5, masque: 2, niveau: 8, nom: "Tunique indigo" }, { n: 3, masque: 3, niveau: 10, nom: "Manteau et lampe" }, { n: 6, masque: 3, niveau: 14, nom: "Manteau bleu nuit" },
+  { n: 7, masque: 3, niveau: 18, nom: "Manteau des collines" }, { n: 8, masque: 3, niveau: 24, nom: "Manteau de terre" }, { n: 9, masque: 3, niveau: 30, nom: "Manteau doré" }
+];
 export const DECORS = [{ id: "matin", nom: "Matin d’or", niveau: 1 }, { id: "ciel", nom: "Ciel clair", niveau: 3 }, { id: "olivier", nom: "Oliveraie", niveau: 7 }, { id: "soir", nom: "Soir", niveau: 12 }, { id: "nuit", nom: "Nuit étoilée", niveau: 16 }];
 
 // c : couleur visée, f : force des ombres, g : part de la lumière dorée d'origine. Sans c, on garde l'image d'origine.

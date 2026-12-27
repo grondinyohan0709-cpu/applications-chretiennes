@@ -36,6 +36,16 @@ export function gain(q, faitsDuJour = {}, courte = false) {
 /* Régularité : on compte les jours où l'on a agi. Rien ne se perd, rien ne revient à zéro. */
 export const joursActifs = faits => Object.keys(faits).filter(j => Object.keys(faits[j]).length).sort();
 export const actifsSur = (faits, jour, n = 28) => { const debut = decaler(jour, 1 - n); return joursActifs(faits).filter(j => j >= debut && j <= jour).length; };
+// Pour chaque jour de la semaine : combien sont passés, combien ont été actifs. Aujourd'hui n'est pas fini, il ne compte pas.
+// Il faut trois semaines pour dire quelque chose de juste ; on regarde au plus les huit dernières.
+export function semaineType(faits, jour, libre = () => false) {
+  const passes = joursActifs(faits).filter(j => j < jour); if (!passes.length) return { attente: 21 };
+  const age = ecart(passes[0], jour); if (age < 21) return { attente: 21 - age };
+  const jours = Array.from({ length: 7 }, () => ({ passes: 0, actifs: 0 })); for (let i = 1; i <= Math.min(age, 56); i++) { const j = decaler(jour, -i), x = jours[jourSemaine(j)]; x.passes++; if (faits[j] && Object.keys(faits[j]).length) x.actifs++; }
+  const part = jours.map(x => x.actifs / x.passes), utiles = [0, 1, 2, 3, 4, 5, 6].filter(i => !libre(i)), moyenne = utiles.reduce((t, i) => t + part[i], 0) / (utiles.length || 1);
+  const extremes = (f, signe) => { const v = f(...utiles.map(i => part[i])), L = utiles.filter(i => Math.abs(part[i] - v) < .01); return signe * (v - moyenne) >= .2 && L.length < 3 ? L : []; };
+  return { jours, creux: extremes(Math.min, -1), forts: extremes(Math.max, 1) };
+}
 export function pierres(faits, jour) { // un 7 = sept jours actifs, qu'ils se suivent ou non
   const t = joursActifs(faits).length, r = t % 7, plein = t > 0 && r === 0 && !!faits[jour] && Object.keys(faits[jour]).length > 0;
   return { posees: plein ? 7 : r, finis: Math.floor(t / 7), plein };

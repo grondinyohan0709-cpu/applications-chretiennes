@@ -41,7 +41,7 @@ const essais = {
     const f = (await lire(p)).faits[auj]; assert.equal(Object.values(f).reduce((t, x) => t + x.xp, 0), 25); assert.equal(Object.keys(f).length, 7);
   },
   async "passage de niveau : tenue, titre et récompense, une seule fois"(p) {
-    await partir(p, { faits: passe(seuil(5) - 10), niveauVu: 4, recompenses: [{ id: "r1", nom: "Un café", niveau: 5, prise: false }] }); assert.equal(await p.getAttribute("canvas.perso", "data-tenue"), "1");
+    await partir(p, { faits: passe(seuil(5) - 10), niveauVu: 4, recompenses: [{ id: "r1", nom: "Un café", niveau: 5, prise: false }] }); assert.equal(await p.getAttribute("canvas.perso", "data-tenue"), "4");
     await p.click('.cocher[data-id="a"]'); await p.waitForSelector(".fete"); const t = await p.innerText("dialog"); for (const m of [/Niveau 5/, /Bonne foulée/, /Sac et bâton/, /Un café/]) assert.match(t, m); await clic(p, "Continuer");
     assert.equal(await p.getAttribute("canvas.perso", "data-tenue"), "2"); await p.click('.cocher[data-id="a"]'); await p.click('.cocher[data-id="a"]'); await p.waitForTimeout(300); assert.equal(await p.locator(".fete:visible").count(), 0);
     await p.goto(U + "?y#personnage"); await clic(p, "C’est fait"); assert.equal((await lire(p)).recompenses[0].prise, true); await p.click('.vitrine [data-faire="tenue"][data-id="1"]'); assert.equal((await lire(p)).perso.tenue, 1); assert(await p.isDisabled('.vitrine [data-faire="tenue"][data-id="3"]'));
@@ -51,6 +51,14 @@ const essais = {
     await p.waitForSelector('.seul canvas[data-peint="1,hale,brun"]'); const points = [[290, 100], [290, 30], [300, 230], [5, 5]], avant = await Promise.all(points.map(a => pixel(...a)));
     await p.locator('.nuancier label', { hasText: "Ébène" }).click(); await p.locator('.nuancier label', { hasText: "Blonds" }).click(); await p.waitForSelector('.seul canvas[data-peint="1,ebene,blond"]'); const apres = await Promise.all(points.map(a => pixel(...a)));
     assert(apres[0][0] < avant[0][0] - 30, "peau " + avant[0] + " / " + apres[0]); assert(apres[1][0] > avant[1][0] + 25, "cheveux " + avant[1] + " / " + apres[1]); assert.deepEqual(apres[2], avant[2]); assert.equal(apres[3][3], 0); await p.reload(); await p.waitForSelector('.seul canvas[data-peint="1,ebene,blond"]');
+  },
+  async "tenues : chacune se porte et se teint, un choix ancien est gardé"(p) {
+    await partir(p, { faits: passe(seuil(30)), niveauVu: 30, perso: { teint: "ebene", cheveux: "blond", decor: "matin", tenue: 3 } }, "#personnage"); await p.waitForSelector('.seul canvas[data-peint="3,ebene,blond"]');
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9]) { await p.click(`[data-faire="tenue"][data-id="${n}"]`); await p.waitForSelector(`.seul canvas[data-peint="${n},ebene,blond"]`); assert.equal((await lire(p)).perso.tenue, n); } await p.reload(); await p.waitForSelector('.seul canvas[data-peint="9,ebene,blond"]');
+  },
+  async "semaine type : attente, puis un conseil doux"(p) {
+    const jour = k => { const d = new Date(); d.setDate(d.getDate() - k); return d; }, cle = d => d.toLocaleDateString("sv"); await partir(p, {}, "#parcours"); await p.waitForSelector("text=encore 21 jours");
+    const F = {}; for (let k = 1; k <= 60; k++) if (jour(k).getDay() !== 3 || k > 45) F[cle(jour(k))] = { a: { xp: 5, nom: "x" } }; await partir(p, { faits: F, niveauVu: 9 }, "#parcours"); await p.waitForSelector(".colonnes"); assert.equal(await p.locator(".colonnes li").count(), 7); assert.match(await p.innerText("#page"), /Le mercredi te résiste un peu plus/);
   },
   async "modifier, pause, supprimer : l'historique reste"(p) {
     await partir(p); await p.click('.cocher[data-id="a"]'); await p.click('.menu[data-id="a"]'); await p.fill('[name="nom"]', "Courir"); await p.locator(".choix label", { hasText: "Fois par semaine" }).click(); await clic(p, "Enregistrer"); await p.waitForSelector("text=1 sur 2 cette semaine");
@@ -81,7 +89,7 @@ const essais = {
     await p.clock.install({ time: new Date(2027, 0, 5, 23, 58) }); await partir(p); await p.click('.cocher[data-id="a"]'); assert.equal(await p.locator(".faite").count(), 1); await p.clock.setFixedTime(new Date(2027, 0, 6, 0, 3)); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); assert.equal(await p.locator(".faite").count(), 0); assert.match(await p.innerText(".date"), /6 janvier/i);
     await p.click('.cocher[data-id="b"]'); assert.deepEqual(Object.keys((await lire(p)).faits), ["2027-01-05", "2027-01-06"]);
   },
-  async "fonctionne hors ligne"(p, ctx) { await p.goto(U); for (let i = 0; !(await p.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).some(r => r.active) && (await (await caches.open("sept-fois")).keys()).length > 78)); i++) { assert(i < 60); await p.waitForTimeout(250); } await ctx.setOffline(true); await p.goto(U + "#personnage"); await p.reload(); await p.waitForSelector(".seul canvas[data-peint]"); await p.evaluate(() => (location.hash = "quetes")); await p.waitForSelector(".idees"); await p.waitForFunction(() => [...document.querySelectorAll(".visuel")].every(i => i.naturalWidth)); }
+  async "fonctionne hors ligne"(p, ctx) { await p.goto(U); for (let i = 0; !(await p.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).some(r => r.active) && (await (await caches.open("sept-fois")).keys()).length > 84)); i++) { assert(i < 60); await p.waitForTimeout(250); } await ctx.setOffline(true); await p.goto(U + "#personnage"); await p.reload(); await p.waitForSelector(".seul canvas[data-peint]"); await p.evaluate(() => (location.hash = "quetes")); await p.waitForSelector(".idees"); await p.waitForFunction(() => [...document.querySelectorAll(".visuel")].every(i => i.naturalWidth)); }
 };
 const noms = Object.entries(essais); // quatre à la fois, pour ne pas surcharger la machine
 await Promise.all([0, 1, 2, 3].map(async () => { while (noms.length) { const [nom, f] = noms.shift(), ctx = await nav.newContext(iphone), p = await ctx.newPage(), err = []; ctx.on("weberror", e => err.push(e.error().message)); p.setDefaultTimeout(9000);

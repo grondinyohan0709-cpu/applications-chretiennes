@@ -21,9 +21,9 @@ const I = { retour: dessin("M15 5l-7 7 7 7"), fait: dessin("M5 12.5l4.5 4.5L19 7
 const retourSemence = () => { try { return sessionStorage.getItem("semence") ? `<a class="vers-semence" href="../">${I.retour}Semence</a>` : ""; } catch { return ""; } };
 const parole = v => `<figure class="parole"><blockquote>« ${v.texte} »</blockquote><figcaption>${v.ref}</figcaption></figure>`;
 const titre = n => TITRES.filter(t => t[0] <= n).pop()[1];
-const tenue = n => { const auto = TENUES.filter(t => t.niveau <= n).pop().n, v = S.d.perso.tenue; return v && TENUES[v - 1].niveau <= n ? v : auto; };
+const tenue = n => { const auto = TENUES.filter(t => t.niveau <= n).pop().n, v = S.d.perso.tenue; return v && TENUES.find(t => t.n === v).niveau <= n ? v : auto; };
 const decorActuel = n => { const x = DECORS.find(k => k.id === S.d.perso.decor); return x.niveau <= n ? x.id : "matin"; };
-const personnage = (n, t = tenue(n)) => `<canvas class="perso" width="640" height="960" data-tenue="${t}" role="img" aria-label="Ton personnage, ${TENUES[t - 1].nom}"></canvas>`;
+const personnage = (n, t = tenue(n)) => `<canvas class="perso" width="640" height="960" data-tenue="${t}" role="img" aria-label="Ton personnage, ${TENUES.find(x => x.n === t).nom}"></canvas>`;
 
 // Le 7 de l'icône : sept vraies pierres, posées de bas en haut dans un creux gravé.
 const sept = p => `<div class="sept ${p.plein ? "plein" : ""}" role="img" aria-label="${s(p.posees, "pierre posée")} sur 7"><img src="images/creux.webp" alt="" width="440" height="543">${[1, 2, 3, 4, 5, 6, 7].filter(n => n <= p.posees).map(n => `<img class="posee" src="images/pierre-${n}.webp" alt="" width="440" height="543">`).join("")}</div>`;
@@ -77,6 +77,13 @@ function quetes() {
 
 /* ---------- Parcours ---------- */
 
+// Les jours qui portent et ceux qui résistent. Jamais un score d'échec : une colonne basse appelle une version courte.
+function rythmeSemaine(auj) {
+  const actives = S.actives(), r = R.semaineType(S.d.faits, auj, i => actives.length > 0 && !actives.some(q => q.rythme.genre === "semaine" || q.rythme.jours.includes(i))), le = L => L.map(i => `le ${JOURS[i]}`).join(" et "), Maj = t => t[0].toUpperCase() + t.slice(1);
+  if (r.attente) return `<section class="bloc pile"><h2>Ta semaine type</h2><p class="vide">Ici, tu verras quels jours te portent et lesquels te résistent. Il faut trois semaines pour que ce soit juste : encore ${s(r.attente, "jour")}.</p></section>`;
+  const conseil = r.creux.length ? `${Maj(le(r.creux))} ${r.creux.length > 1 ? "te résistent" : "te résiste"} un peu plus. Ce jour-là, vise seulement la version courte : elle pose aussi sa pierre.` : r.forts.length ? `${Maj(le(r.forts))} ${r.forts.length > 1 ? "te portent" : "te porte"} bien. C’est le bon moment pour ta quête la plus exigeante.` : "Tes jours se ressemblent : ton rythme est régulier.";
+  return `<section class="bloc pile"><h2>Ta semaine type</h2><p>${conseil}</p><ul class="colonnes">${r.jours.map((x, i) => `<li><span class="lecteur">${JOURS[i]} : ${s(x.actifs, "jour actif", "jours actifs")} sur ${x.passes}</span><i aria-hidden="true"><b style="height:${Math.round(x.actifs / x.passes * 100)}%"></b></i><strong aria-hidden="true">${LETTRES[i]}</strong><small aria-hidden="true">${x.actifs}/${x.passes}</small></li>`).join("")}</ul><p class="petit">Jours où tu as agi, sur les ${r.jours[0].passes >= 8 ? "huit " : ""}dernières semaines.</p></section>`;
+}
 function parcours() {
   const auj = aujourdhui(), debut = R.decaler(auj, -27), jours = Array.from({ length: 28 }, (_, i) => R.decaler(debut, i)), n = R.actifsSur(S.d.faits, auj), p = R.pierres(S.d.faits, auj), tous = R.joursActifs(S.d.faits);
   const compte = {}; for (const j of jours) for (const [i, f] of Object.entries(S.d.faits[j] || {})) (compte[i] ??= { nom: S.trouver(i)?.nom || f.nom, v: visuel(S.trouver(i) || f), n: 0 }).n++;
@@ -84,6 +91,7 @@ function parcours() {
   return `${retourSemence()}<header class="entete"><h1 tabindex="-1">Mon parcours</h1></header>
 <section class="bloc"><p class="grand"><b>${n}</b> ${n > 1 ? "jours actifs" : "jour actif"} sur les 28 derniers</p><div class="mois" role="group" aria-label="Les 28 derniers jours">${jours.slice(0, 7).map(j => `<span aria-hidden="true">${LETTRES[R.jourSemaine(j)]}</span>`).join("")}${jours.map(j => { const k = Object.keys(S.d.faits[j] || {}).length; return `<button class="${k ? "actif" : ""} ${j === auj ? "auj" : ""}" data-faire="jour" data-id="${j}" aria-label="${dateLongue(j)}, ${s(k, "quête")}">${R.dateDe(j).getDate()}</button>`; }).join("")}</div><p class="petit">Touche un jour pour voir ce que tu as fait.</p></section>
 <section class="bloc chiffres"><div><b>${S.xp().toLocaleString("fr-FR")}</b><span>points</span></div><div><b>${tous.length}</b><span>${tous.length > 1 ? "jours actifs" : "jour actif"}</span></div><div><b>${p.finis}</b><span>${p.finis > 1 ? "« 7 » terminés" : "« 7 » terminé"}</span></div></section>
+${rythmeSemaine(auj)}
 <section class="bloc pile"><h2>Tes quêtes sur 28 jours</h2>${lignes.length ? `<ul class="bilan">${lignes.map(l => `<li>${image(l.v)}<span>${sur(l.nom)}</span><b>${l.n} fois</b></li>`).join("")}</ul>` : `<p class="vide">Ton histoire commencera ici à la première quête cochée.</p>`}</section>
 `;
 }
@@ -92,8 +100,8 @@ function parcours() {
 
 const nuancier = (nom, quoi, L) => `<fieldset class="nuancier"><legend>${nom}</legend><div>${Object.entries(L).map(([k, x]) => `<label title="${x.nom}"><input type="radio" name="${quoi}" value="${k}" ${S.d.perso[quoi] === k ? "checked" : ""}><i style="background:rgb(${(x.vue || x.c).join()})"></i><span class="lecteur">${x.nom}</span></label>`).join("")}</div></fieldset>`;
 function heros() {
-  const v = S.niv(), t = tenue(v.n), dec = decorActuel(v.n), suite = [...TENUES, ...DECORS].filter(x => x.niveau > v.n).sort((a, b) => a.niveau - b.niveau)[0];
-  return `${retourSemence()}<section class="scene decor-${dec} seul">${personnage(v.n)}</section><header class="entete centre"><h1 tabindex="-1">${titre(v.n)}</h1><p>Niveau ${v.n}${suite ? `. Prochaine découverte au niveau ${suite.niveau} : ${suite.nom.toLowerCase()}` : ""}</p></header>
+  const v = S.niv(), t = tenue(v.n), dec = decorActuel(v.n), suite = [...TENUES, ...DECORS, ...TITRES.map(([niveau, nom]) => ({ niveau, nom: `titre « ${nom} »` }))].filter(x => x.niveau > v.n).sort((a, b) => a.niveau - b.niveau)[0];
+  return `${retourSemence()}<section class="scene decor-${dec} seul">${personnage(v.n)}</section><header class="entete centre"><h1 tabindex="-1">${titre(v.n)}</h1><p>Niveau ${v.n}${suite ? `. Prochaine découverte au niveau ${suite.niveau} : ${suite.nom.replace(/^[A-Z]/, l => l.toLowerCase())}` : ""}</p></header>
 <section class="bloc pile">${nuancier("Teint", "teint", TEINTS)}${nuancier("Cheveux", "cheveux", CHEVEUX)}</section>
 <section class="bloc pile"><h2>Tenues</h2><div class="vitrine trois">${TENUES.map(x => { const ok = x.niveau <= v.n; return `<button data-faire="tenue" data-id="${x.n}" ${ok ? `aria-pressed="${x.n === t}"` : "disabled"}><span class="cadre"><canvas class="perso" width="640" height="960" data-tenue="${x.n}" aria-hidden="true"></canvas></span><b>${x.nom}</b><small>${ok ? (x.n === t ? "Portée" : "Disponible") : `Niveau ${x.niveau}`}</small></button>`; }).join("")}</div></section>
 <section class="bloc pile"><h2>Décors</h2><div class="vitrine">${DECORS.map(x => { const ok = x.niveau <= v.n; return `<button data-faire="decor" data-id="${x.id}" ${ok ? `aria-pressed="${x.id === dec}"` : "disabled"}><span class="cadre scene decor-${x.id}">${ok ? "" : I.cadenas}</span><b>${x.nom}</b><small>${ok ? (x.id === dec ? "Choisi" : "Disponible") : `Niveau ${x.niveau}`}</small></button>`; }).join("")}</div></section>

@@ -19,6 +19,13 @@ const s = { id: "z", rythme: { genre: "semaine", fois: 2 } }, w = { "2026-12-28"
 assert.equal(R.foisCetteSemaine(w, "z", "2026-12-30"), 2); assert(!R.aFaire(s, w, "2026-12-30") && R.aFaire(s, w, "2026-12-29") && R.aFaire(s, w, "2027-01-04"));
 assert(R.prevue({ rythme: { genre: "jours", jours: [0] } }, "2026-12-28") && !R.prevue({ rythme: { genre: "jours", jours: [0] } }, "2026-12-29"));
 for (const i of IDEES) assert(DOMAINES[i.domaine] && i.nom.length <= 60 && i.courte && i.courte.length <= 60, i.nom);
+// Semaine type : trois semaines au moins, aujourd'hui à part, un jour sans quête prévue n'est jamais « creux »
+{ const F = {}, auj = "2026-12-28"; assert.equal(R.semaineType({}, auj).attente, 21); assert.equal(R.semaineType({ "2026-12-18": f(1) }, auj).attente, 11);
+  for (let i = 0; i <= 70; i++) { const d = R.decaler(auj, -i); if (R.jourSemaine(d) !== 2 || i > 50) F[d] = f(1); } const t = R.semaineType(F, auj); assert.deepEqual(t.jours.map(x => x.passes), [8, 8, 8, 8, 8, 8, 8]); assert.deepEqual([t.creux, t.forts, t.jours[2].actifs], [[2], [], 1]);
+  assert.deepEqual(R.semaineType(F, auj, i => i === 2).creux, []); const u = {}; for (let i = 1; i < 57; i += 7) u[R.decaler(auj, -i)] = f(1); assert.deepEqual([R.semaineType(u, auj).creux, R.semaineType(u, auj).forts], [[], [6]]); }
+// Tenues : numéros et niveaux uniques, images présentes, étapes d'origine intactes
+assert.equal(new Set(TENUES.map(t => t.n)).size, TENUES.length); assert.deepEqual(TENUES.map(t => t.niveau), [...new Set(TENUES.map(t => t.niveau))].sort((a, b) => a - b)); assert.deepEqual([1, 2, 3].map(n => TENUES.find(t => t.n === n).niveau), [1, 5, 10]);
+for (const t of TENUES) for (const i of [`tenue-${t.n}`, `masque-${t.masque}`]) assert(readFileSync(new URL(`../sept-fois/images/${i}.webp`, import.meta.url)).length > 5000);
 assert.equal(DU_JOUR.length, 7); assert.equal(TENUES[0].niveau, 1); assert.equal(DECORS[0].niveau, 1); assert.equal(TITRES[0][0], 1);
 assert.doesNotMatch(readFileSync(new URL("../sept-fois/donnees.js", import.meta.url), "utf8") + readFileSync(new URL("../sept-fois/app.js", import.meta.url), "utf8"), /[\u2013\u2014]/, "pas de tiret long");
 // Visuels : chaque nom a son image, et la copie hors ligne les connaît toutes

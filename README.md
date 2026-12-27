@@ -45,7 +45,7 @@ Suivi de petites habitudes, avec un personnage qui avance. Le nom vient de Prove
 | Un dessin de visuel | Remplacer le PNG dans `ressources/sept-fois/visuels` en gardant son nom, puis lancer `python3 outils/visuels.py` |
 | Les sept pierres du 7 | Découpées dans `ressources/icones/sept-fois.png` par `outils/pierres.py` |
 | La lecture d'une liste collée | `sept-fois/liste.js` |
-| Le personnage | Les originaux sont dans `ressources/sept-fois`. `outils/personnage.py` les détoure et prépare les masques de peau et de cheveux |
+| Le personnage | Les originaux sont dans `ressources/sept-fois`. `outils/personnage.py` les détoure et prépare les masques de peau et de cheveux. `outils/tenues.py` crée les tenues 4 à 9 en teignant les tissus |
 
 Règles à garder : les points ne baissent jamais à cause d'un jour manqué, il n'y a pas de série à tenir, et les quêtes « Avec Dieu » ne rapportent pas de points.
 

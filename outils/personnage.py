@@ -64,8 +64,9 @@ def tout(k):
     dur=al>.97; idx=nd.distance_transform_edt(~dur,return_distances=False,return_indices=True); a=np.where((al<.97)[...,None],a[idx[0],idx[1]],a)
     return a,al,np.clip(p,0,1),np.clip(ch*(1-p),0,1)
 P=np.array([.3,.59,.11])
-for k in range(3):
-    a,al,p,c=tout(k); T=(640,960)
-    Image.fromarray(np.dstack([a,al*255]).astype('uint8'),'RGBA').resize(T,Image.LANCZOS).save(O/f'tenue-{k+1}.webp',quality=86,method=6)
-    Image.fromarray(np.dstack([p*255,c*255,p*0]).astype('uint8')).resize(T,Image.LANCZOS).save(O/f'masque-{k+1}.webp',lossless=True,method=6)
-    L=a@P; print(k+1,[(round(float(np.percentile(L[m>.9],62))),[int(x) for x in np.median(a[m>.9],0)]) for m in (p,c)])
+if __name__=='__main__':
+    for k in range(3):
+        a,al,p,c=tout(k); T=(640,960)
+        Image.fromarray(np.dstack([a,al*255]).astype('uint8'),'RGBA').resize(T,Image.LANCZOS).save(O/f'tenue-{k+1}.webp',quality=86,method=6)
+        Image.fromarray(np.dstack([p*255,c*255,p*0]).astype('uint8')).resize(T,Image.LANCZOS).save(O/f'masque-{k+1}.webp',lossless=True,method=6)
+        L=a@P; print(k+1,[(round(float(np.percentile(L[m>.9],62))),[int(x) for x in np.median(a[m>.9],0)]) for m in (p,c)])
