@@ -1,3 +1,24 @@
+# Applications chrétiennes
+
+Deux applications gratuites, sans compte, qui partagent le même style (`commun/` et `DESIGN_SYSTEM.md`) : **Fruit de l'Esprit** et **Parabole**. La page `index.html` mène aux deux.
+
+# Parabole
+
+Jeu de déduction biblique : un seul téléphone, de 3 à 20 joueurs. Inspiré du principe des jeux à mots secrets.
+
+| Je veux changer | Fichier |
+|---|---|
+| Un mot, sa description, une paire, une catégorie | `parabole/mots.js`, puis lancer `node tests/parabole-mots.mjs` |
+| Les règles et les points | `parabole/jeu.js` |
+| Les textes des écrans et le prompt pour les IA | `parabole/app.js` |
+| Les couleurs | `parabole/style.css` |
+| Les images | `outils/objets-parabole.py` (rendu 3D avec Blender), puis `python3 outils/images-parabole.py` |
+| L'icône | `node outils/icone-parabole.mjs` |
+
+Règle à garder en écrivant une description : elle ne nomme jamais l'autre mot de la paire, sinon elle la trahit. Le test le vérifie.
+
+Tests : `node tests/parabole-regles.mjs` (6000 parties simulées), `node tests/parabole-mots.mjs French.xml` (références comparées à la Bible), `node tests/parabole-parcours.mjs` (navigateur, avec le serveur ci-dessous).
+
 # Fruit de l'Esprit
 
 Application gratuite, sans compte, pour découvrir et vivre les neuf qualités de Galates 5.22-23. Elle s'installe sur l'écran d'accueil et fonctionne hors ligne.

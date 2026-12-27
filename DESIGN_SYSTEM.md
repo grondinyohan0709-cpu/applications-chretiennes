@@ -89,7 +89,7 @@ Lent et rare : le sujet glisse et s'éclaire en 1 seconde, la lueur change de co
 ## 9. Ton
 
 - On tutoie, avec des phrases courtes et un exemple concret.
-- Aucun score, aucune série de jours, aucun « tu es en retard ».
+- Aucune série de jours, aucun « tu es en retard ». Aucun score dans une application de vie spirituelle ; un jeu entre amis comme Parabole peut avoir un classement.
 - À chaque invitation à agir, une phrase de grâce pour ceux qui n'y arrivent pas.
 - Les limites sont dites clairement : une application ne remplace ni l'Église, ni un professionnel de santé.
 - Pas de tiret long dans les textes.
@@ -97,7 +97,7 @@ Lent et rare : le sujet glisse et s'éclaire en 1 seconde, la lueur change de co
 ## 10. Logo d'une nouvelle application
 
 1. Carré doré (dégradé #F3D995, #CB9A45, #A87A2E) avec une lueur derrière le sujet, sans arrondi (l'iPhone l'ajoute).
-2. Une seule silhouette blanche, tirée de l'image principale de l'application. Pour Fruit de l'Esprit : l'olivier.
+2. Un seul sujet, tiré de l'image principale de l'application. Pour Fruit de l'Esprit : la silhouette blanche de l'olivier. Pour Parabole : le sceau de cire rouge.
 3. Lisible à 60 px. Aucun texte.
 
 ## 11. Démarrer une nouvelle application
@@ -107,3 +107,9 @@ Lent et rare : le sujet glisse et s'éclaire en 1 seconde, la lueur change de co
 3. Remplacer le dossier `images`, en gardant les deux tailles.
 4. Changer la clé `CLE` et le nom d'application dans `stockage.js`, et `CACHE` dans `sw.js`. Sinon, deux applications partageraient leurs données.
 5. Changer le nom et les icônes dans `manifest.webmanifest` et `index.html`.
+
+## 12. Personnalité de Parabole
+
+- Parchemin, or et cire. Le rouge de la cire (`--cire`) est réservé au secret et au vote.
+- L'écran est sombre seulement quand le sceau est fermé : le secret dans l'ombre, le mot dans la lumière.
+- Un mot secret n'est jamais affiché sans un geste volontaire, et se referme si l'on quitte l'application.

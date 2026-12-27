@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Garantie technique de confidentialité : la page ne peut communiquer qu'avec son propre site. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'none'; base-uri 'none'">
+<title>Parabole</title>
+<meta name="description" content="Un jeu de déduction biblique à jouer entre amis avec un seul téléphone, de 3 à 20 joueurs. Gratuit, sans compte.">
+<meta name="theme-color" content="#FFFBF2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Parabole">
+<link rel="stylesheet" href="../commun/tokens.css">
+<link rel="stylesheet" href="../commun/composants.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="page"></main>
+<dialog id="boite"></dialog>
+<div id="message" class="message" role="status"></div>
+<noscript><p style="padding:24px">Cette application a besoin de JavaScript pour fonctionner.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

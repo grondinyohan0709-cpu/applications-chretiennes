@@ -1,15 +1,21 @@
-"""Fabrique un aperçu en une page (sans installation ni hors ligne). usage : python3 outils/apercu.py dossier_de_sortie"""
+"""Fabrique un aperçu en une page (sans installation ni hors ligne).
+usage : python3 outils/apercu.py dossier_de_sortie [fruit-de-l-esprit | parabole]"""
 import re, base64, os, sys, shutil
-A = 'fruit-de-l-esprit/'; rd = lambda p: open(p, encoding='utf-8').read(); D = sys.argv[1]
+D = sys.argv[1]; NOM = sys.argv[2] if len(sys.argv) > 2 else 'fruit-de-l-esprit'; A = NOM + '/'; rd = lambda p: open(p, encoding='utf-8').read()
+MODULES = {'fruit-de-l-esprit': ['donnees', 'stockage'], 'parabole': ['mots', 'jeu', 'stockage']}[NOM]
+RESUME = {'fruit-de-l-esprit': 'Application chrétienne en neuf étapes sur le fruit de l’Esprit (Galates 5.22-23). Un arbre porte neuf fruits qui passe de la nuit au jour, on touche un fruit pour lire un verset, une explication et une prière, choisir une action et écrire dans un carnet.',
+  'parabole': 'Jeu de déduction biblique à jouer entre amis avec un seul téléphone, de 3 à 20 joueurs. Chacun ouvre un sceau pour lire son mot secret et sa description, donne un indice, puis vote. Catégories, niveaux, packs personnels et classement.'}[NOM]
 css = rd('commun/tokens.css') + rd('commun/composants.css') + rd(A + 'style.css')
 css = re.sub(r'url\("(polices/[^"]+)"\)', lambda m: 'url(data:font/woff2;base64,' + base64.b64encode(open('commun/' + m[1], 'rb').read()).decode() + ')', css)
-strip = lambda s: re.sub(r'^import .*$', '', re.sub(r'^export ', '', s, flags=re.M), flags=re.M)
-st = rd(A + 'stockage.js'); noms = re.findall(r'^export (?:const|function|let) (\w+)', st, flags=re.M)
-st = 'const S=(()=>{' + strip(st) + '\nreturn {' + ','.join(f'get {n}(){{return {n}}}' if n == 'sauvegardeActive' else n for n in noms) + '}})();\n'
-js = strip(rd(A + 'donnees.js')) + '\n' + st + re.sub(r'^if \("serviceWorker".*$', '', strip(rd(A + 'app.js')), flags=re.M)
+# Chaque module devient une fonction, pour que ses noms internes ne se mélangent pas aux autres.
+imports = lambda s: re.sub(r'^import (?:\* as (\w+)|(\{.*?\})) from "\./(\w+)\.js";', lambda m: f'const {m[1] or m[2]} = M_{m[3]};', s, flags=re.M)
+def module(n):
+    s = rd(A + n + '.js'); noms = re.findall(r'^export (?:const|function|let) (\w+)', s, flags=re.M)
+    return f'const M_{n} = (() => {{\n' + re.sub(r'^export ', '', imports(s), flags=re.M) + '\nreturn {' + ', '.join(f'get {x}() {{ return {x}; }}' for x in noms) + '};\n})();\n'
+js = ''.join(map(module, MODULES)) + re.sub(r'^if \("serviceWorker".*$', '', imports(rd(A + 'app.js')), flags=re.M)
 h = re.sub(r'<!-- Garantie.*?-->\n<meta http-equiv.*?>\n', '', rd(A + 'index.html'), flags=re.S)
 h = re.sub(r'<link rel="(manifest|icon|apple-touch-icon|stylesheet)".*?>\n', '', h)
-h = h.replace('</title>', '</title>\n<meta name="claude:search" content="Application chrétienne en neuf étapes sur le fruit de l’Esprit (Galates 5.22-23). Un arbre porte neuf fruits qui passe de la nuit au jour, on touche un fruit pour lire un verset, une explication et une prière, choisir une action et écrire dans un carnet.">', 1)
+h = h.replace('</title>', f'</title>\n<meta name="claude:search" content="{RESUME}">', 1)
 h = h.replace('</head>', '<style>' + css + '</style>\n</head>').replace('<script type="module" src="app.js"></script>', '<script type="module">\n' + js + '\n</script>')
 os.makedirs(D, exist_ok=True); open(D + '/index.html', 'w', encoding='utf-8').write(h)
 shutil.copytree(A + 'images', D + '/images', dirs_exist_ok=True)
