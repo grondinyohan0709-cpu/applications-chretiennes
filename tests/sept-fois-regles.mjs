@@ -33,6 +33,7 @@ const lot = lireListe("Matin :\n\n- Courir 3 fois par semaine\r\n2. Lire 10 page
 assert.deepEqual(lot.quetes.map(x => [x.nom, x.courte, x.taille, x.rythme.fois || x.rythme.jours.join(""), x.domaine]), [["Courir", "", 1, 3, "corps"], ["Lire 10 pages", "Lire une page", 2, "01234", "travail"], ["Appeler maman", "", 1, "6", "relations"], ["Sport", "5 minutes", 3, "03", "corps"], ["10 pompes", "", 1, "0123456", "corps"], ["Prier", "", 1, "0123456", "dieu"]]); assert.equal(lot.doublons, 2);
 assert.equal(lireListe(Array.from({ length: 40 }, (_, i) => "Quête " + i).join("\n")).trop, 10); assert(lireListe("mot ".repeat(40)).quetes[0].nom.length <= 60); assert.equal(lireListe("😀\n;;;\n…").quetes.length, 0);
 for (const g of GROUPES) { const l = lireListe(g.quetes).quetes; assert.equal(l.length, 3, g.nom); for (const x of l) assert(trouve(x.nom) && x.courte && VISUELS[g.visuel], x.nom); } assert(lireListe(GROUPES[4].quetes).quetes.every(x => x.domaine === "dieu")); assert.equal(lireListe(CONSIGNE.split("\n").pop()).quetes[0].rythme.fois, 3);
+for (const a of ["sept-fois", "parabole", "fruit-de-l-esprit", "semence"]) assert.doesNotMatch(lireF("../" + a + "/style.css").replace(/(min|max)-height: \d+dvh/g, ""), /dvh/, a + " : une taille en dvh change pendant le défilement, utiliser svh");
 assert.doesNotMatch(lireF("visuels.js"), /[\u2013\u2014]/);
 console.log("ok    règles, visuels et listes");
 if (process.argv[2]) {

@@ -77,6 +77,7 @@ Les polices sont dans `commun/polices` (licence libre OFL). Aucun appel à un se
 - Réalistes, détourées, sans texte ni décor. Jamais de photo de banque d'images avec des mains ou des visages.
 - **Même lumière de studio partout** : grande source chaude en haut à droite, liseré doré à gauche, ombre douce.
 - Chaque sujet existe en grand (vedette et écho) et en 384 px (arbre et vignettes), en WebP transparent. On ne déforme jamais, on réduit seulement le vide autour.
+- Une illustration dont la taille dépend de l'écran se règle en `svh`, jamais en `dvh` : sinon elle grossit et rétrécit quand la barre de Safari se replie pendant le défilement.
 - **Les 48 visuels de Sept Fois** (`sept-fois/images/visuels`) remplacent les emojis : bronze doré, touches d'ivoire, une couleur au plus. 48 px sur une quête, 44 px dans la grille. Toujours accompagnés d'un nom écrit.
 - Les images officielles de Fruit de l'Esprit sont dans `ressources/` : la collection Premium, neuf fruits et un olivier assorti. `outils/images.py` les prépare pour l'application.
 - Sur une image qui sert à naviguer, chaque sujet porte son nom en texte et une zone tactile d'au moins 44 px.

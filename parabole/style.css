@@ -26,7 +26,7 @@ h2 { overflow-wrap: anywhere; }
 img { user-select: none; -webkit-user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; pointer-events: none; }
 
 /* ---------- Accueil ---------- */
-.affiche { position: relative; height: clamp(250px, 46dvh, 400px); overflow-x: clip; }
+.affiche { position: relative; height: clamp(250px, 46svh, 400px); overflow-x: clip; }
 .affiche .net { position: absolute; left: 50%; bottom: 26px; height: 88%; width: auto; transform: translateX(-50%); filter: drop-shadow(0 24px 20px rgb(90 62 14 / .36)); animation: pose 900ms var(--courbe); }
 .affiche + * { position: relative; }
 .affiche .echo { position: absolute; height: 210%; width: auto; left: 12%; top: -60%; opacity: .15; -webkit-mask-image: linear-gradient(200deg, #000 26%, transparent 74%); mask-image: linear-gradient(200deg, #000 26%, transparent 74%); }
@@ -57,7 +57,7 @@ img { user-select: none; -webkit-user-select: none; -webkit-user-drag: none; -we
 /* ---------- Le secret ---------- */
 .scelle { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e5); text-align: center; }
 .scelle h1 { margin-top: var(--e1); }
-.sceau { position: relative; display: block; width: min(74vw, 330px, 44dvh); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 176 92 / .32), transparent); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+.sceau { position: relative; display: block; width: min(74vw, 330px, 44svh); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 176 92 / .32), transparent); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
 .sceau img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 26px 24px rgb(0 0 0 / .6)); transition: transform 650ms var(--courbe), filter 650ms; }
 .sceau.presse img { transform: scale(.93); filter: drop-shadow(0 6px 8px rgb(0 0 0 / .7)) brightness(1.18); }
 .sceau svg { position: absolute; inset: -7%; width: 114%; height: 114%; transform: rotate(-90deg); fill: none; stroke: #F0C766; stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0; }

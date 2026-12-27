@@ -1,7 +1,7 @@
 import { DOMAINES, IDEES, GROUPES, CONSIGNE, TITRES, TENUES, DECORS, TEINTS, CHEVEUX, VERSETS, DU_JOUR } from "./donnees.js";
 import * as R from "./regles.js";
 import * as S from "./stockage.js";
-import { VISUELS, visuel } from "./visuels.js";
+import { VISUELS, visuel, simple } from "./visuels.js";
 import { lireListe, MAX_LISTE } from "./liste.js";
 import { peindre } from "./personnage.js";
 
@@ -11,7 +11,7 @@ const typo = h => h.replace(/ ([;:?!»])/g, "\u202f$1").replace(/« /g, "«\u202
 const s = (n, mot) => `${n} ${mot.split(" ").map(m => m + (n > 1 ? "s" : "")).join(" ")}`;
 const installee = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-const aujourdhui = () => R.cleJour(new Date()), dire = (() => { let m; return t => { message.textContent = typo(t); message.classList.add("visible"); clearTimeout(m); m = setTimeout(() => message.classList.remove("visible"), 3500); }; })();
+const aujourdhui = () => R.cleJour(new Date()), dire = (() => { let m; const fermer = () => message.classList.remove("visible", "action"); return (t, annuler) => { message.textContent = typo(t); if (annuler) { const b = Object.assign(document.createElement("button"), { textContent: "Annuler" }); b.onclick = () => { fermer(); annuler(); }; message.append(b); } message.classList.add("visible"); message.classList.toggle("action", !!annuler); clearTimeout(m); m = setTimeout(fermer, annuler ? 8000 : 3500); }; })();
 const dateLongue = j => R.dateDe(j).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 const JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"], LETTRES = ["L", "M", "M", "J", "V", "S", "D"];
 let invitation = null, hier = false, jourAffiche = aujourdhui();
@@ -49,28 +49,32 @@ function ligne(q, jour) {
 function accueil() {
   const auj = aujourdhui(), jour = hier ? R.decaler(auj, -1) : auj, v = S.niv(), p = R.pierres(S.d.faits, auj), liste = S.actives();
   const dues = liste.filter(q => R.aFaire(q, S.d.faits, jour)), autres = liste.filter(q => !dues.includes(q)), faites = dues.filter(q => S.d.faits[jour]?.[q.id]).length;
-  const absent = !hier && R.absence(S.d.faits, auj) >= 3 && S.d.retourVu !== auj;
+  const tous = S.d.quetes.length || Object.keys(S.d.faits).length, absent = !hier && R.absence(S.d.faits, auj) >= 3 && S.d.retourVu !== auj;
   return `${retourSemence()}${scene(v)}
 ${absent ? `<section class="bloc carte pile retrouvailles"><h2>Te revoilà, bienvenue</h2><p>Tu n’as rien perdu : tes points, ton niveau et tes pierres sont là. Reprends avec une seule version courte.</p>${parole(VERSETS.retour)}<button class="lien" data-faire="vu">D’accord</button></section>` : ""}
 <section class="bloc pile" aria-labelledby="t-quetes"><div class="rang"><h2 id="t-quetes">${hier ? "Hier" : "Aujourd’hui"}</h2><button class="lien" data-faire="hier">${hier ? "Revenir à aujourd’hui" : "Cocher pour hier"}</button></div>
 <p class="petit date">${dateLongue(jour)}${dues.length ? `, ${faites} sur ${dues.length}` : ""}</p>
-${dues.length ? `<ul class="quetes">${dues.map(q => ligne(q, jour)).join("")}</ul>` : `<p class="vide">${liste.length ? "Rien de prévu. Le repos compte aussi." : "Aucune quête pour le moment."}</p>`}
+${dues.length ? `<ul class="quetes">${dues.map(q => ligne(q, jour)).join("")}</ul>` : liste.length ? `<p class="vide">Rien de prévu. Le repos compte aussi.</p>` : `<div class="carte pile debut"><h3>${tous ? "Aucune quête en cours" : "Bienvenue dans Sept Fois"}</h3><p>De petites habitudes, et le droit de se relever. Choisis-en une à trois pour commencer.</p></div>`}
 ${dues.length && faites === dues.length ? `<p class="complet">Tout est fait. Tu peux t’arrêter là.</p>` : ""}
-<button class="bouton second" data-faire="ajouter">${I.plus}Ajouter une quête</button><button class="lien" data-faire="plusieurs">Ajouter plusieurs quêtes</button>
+<a class="bouton ${liste.length ? "second" : ""}" href="#quetes">${liste.length ? "Ajouter ou retirer des quêtes" : "Choisir mes quêtes"}</a>
 ${autres.length ? `<details><summary>Pas prévues ${hier ? "ce jour-là" : "aujourd’hui"} (${autres.length})</summary><ul class="quetes">${autres.map(q => ligne(q, jour)).join("")}</ul></details>` : ""}</section>
 <section class="bloc"><div class="carte pierres">${sept(p)}<div><h2>${p.plein ? "Un 7 est terminé" : "Sept fois"}</h2><p>${p.plein ? "Sept jours où tu as agi. Le prochain commence à ton prochain jour actif." : p.posees ? `${s(p.posees, "pierre")} sur 7. Chaque jour où tu agis pose une pierre.` : "Chaque jour où tu agis pose une pierre. Commence quand tu veux."}</p><p class="petit">Un jour manqué n’enlève rien.${p.finis ? ` Déjà ${p.finis} fois 7.` : ""}</p></div></div></section>
 <section class="bloc pile"><p class="voix">Texte biblique</p>${parole(DU_JOUR[R.jourSemaine(auj)])}</section>
 ${S.d.installationVue || installee() ? "" : `<div class="bloc">${installation()}<button class="lien" data-faire="masquer">Ne plus afficher</button></div>`}`;
 }
 
-function bienvenue() {
-  return `${retourSemence()}<section class="scene decor-matin accueil"><div class="etat"><h1 tabindex="-1">Sept Fois</h1><p>De petites habitudes, et le droit de se relever.</p></div>${personnage(1, 1)}</section>
-<section class="bloc pile"><h2>Choisis de une à trois quêtes</h2><p>Commence petit. Tu pourras tout changer ensuite.</p><fieldset class="idees"><legend class="lecteur">Quêtes proposées</legend>${IDEES.map((q, i) => `<label><input type="checkbox" name="idee" value="${i}">${image(visuel(q))}<span><b>${q.nom}</b><small>${rythme(q)}${q.domaine === "dieu" ? ", sans points" : ""}</small></span></label>`).join("")}</fieldset>
-<button class="bouton lancer" data-faire="commencer">Commencer</button><button class="lien" data-faire="ajouter">Écrire ma propre quête</button><button class="lien" data-faire="plusieurs">Coller ma liste d’habitudes</button></section>
-<section class="bloc pile"><p class="voix">Texte biblique</p>${parole(VERSETS.titre)}<p class="petit">Dans la Bible, sept évoque souvent ce qui est complet. Tomber, même souvent, n’est pas la fin : ici, on se relève et on continue.</p></section><div class="bloc">${installation()}</div>`;
-}
-
 const rythme = q => { const r = q.rythme; if (r.genre === "semaine") return `${r.fois} fois par semaine`; const j = r.jours.join(""); return j === "0123456" ? "Tous les jours" : j === "01234" ? "Du lundi au vendredi" : j === "56" ? "Le week-end" : "Le " + r.jours.map(x => JOURS[x]).join(", "); };
+
+/* ---------- Mes quêtes ---------- */
+
+// Toujours accessible : ce qui est choisi en haut, les idées à cocher ou décocher en bas.
+function quetes() {
+  const L = S.d.quetes, prise = q => L.some(x => simple(x.nom) === simple(q.nom));
+  return `${retourSemence()}<header class="entete"><h1 tabindex="-1">Mes quêtes</h1><p>Ajoute, change ou retire quand tu veux. Tes points restent.</p></header>
+<section class="bloc pile" aria-label="Quêtes choisies">${L.length ? `<ul class="bilan">${L.map(q => `<li>${image(visuel(q))}<span>${sur(q.nom)}<small>${q.pause ? "En pause" : rythme(q)}</small></span>${q.pause ? `<button class="lien" data-faire="reprendre" data-id="${q.id}">Reprendre</button>` : ""}<button class="menu" data-faire="modifier" data-id="${q.id}" aria-label="Modifier ou retirer ${sur(q.nom)}">${I.points}</button></li>`).join("")}</ul>` : `<p class="vide">Rien de choisi pour l’instant. Coche une idée ci-dessous, ou écris la tienne.</p>`}
+<button class="bouton second" data-faire="ajouter">${I.plus}Écrire une quête</button><button class="bouton second" data-faire="plusieurs">${I.plus}Coller une liste ou un groupe</button></section>
+<section class="bloc pile"><h2 id="t-idees">Des idées</h2><p>Touche pour ajouter, touche encore pour retirer. Une à trois suffisent pour commencer.</p><div class="idees" role="group" aria-labelledby="t-idees">${IDEES.map((q, i) => `<label><input type="checkbox" name="idee" value="${i}" ${prise(q) ? "checked" : ""}>${image(visuel(q))}<span><b>${q.nom}</b><small>${rythme(q)}${q.domaine === "dieu" ? ", sans points" : ""}</small></span><i>${I.fait}</i></label>`).join("")}</div></section>`;
+}
 
 /* ---------- Parcours ---------- */
 
@@ -82,7 +86,7 @@ function parcours() {
 <section class="bloc"><p class="grand"><b>${n}</b> ${n > 1 ? "jours actifs" : "jour actif"} sur les 28 derniers</p><div class="mois" role="group" aria-label="Les 28 derniers jours">${jours.slice(0, 7).map(j => `<span aria-hidden="true">${LETTRES[R.jourSemaine(j)]}</span>`).join("")}${jours.map(j => { const k = Object.keys(S.d.faits[j] || {}).length; return `<button class="${k ? "actif" : ""} ${j === auj ? "auj" : ""}" data-faire="jour" data-id="${j}" aria-label="${dateLongue(j)}, ${s(k, "quête")}">${R.dateDe(j).getDate()}</button>`; }).join("")}</div><p class="petit">Touche un jour pour voir ce que tu as fait.</p></section>
 <section class="bloc chiffres"><div><b>${S.xp().toLocaleString("fr-FR")}</b><span>points</span></div><div><b>${tous.length}</b><span>${tous.length > 1 ? "jours actifs" : "jour actif"}</span></div><div><b>${p.finis}</b><span>${p.finis > 1 ? "« 7 » terminés" : "« 7 » terminé"}</span></div></section>
 <section class="bloc pile"><h2>Tes quêtes sur 28 jours</h2>${lignes.length ? `<ul class="bilan">${lignes.map(l => `<li>${image(l.v)}<span>${sur(l.nom)}</span><b>${l.n} fois</b></li>`).join("")}</ul>` : `<p class="vide">Ton histoire commencera ici à la première quête cochée.</p>`}</section>
-${S.d.quetes.some(q => q.pause) ? `<section class="bloc pile"><h2>En pause</h2><ul class="bilan">${S.d.quetes.filter(q => q.pause).map(q => `<li>${image(visuel(q))}<span>${sur(q.nom)}</span><button class="lien" data-faire="reprendre" data-id="${q.id}">Reprendre</button></li>`).join("")}</ul></section>` : ""}`;
+`;
 }
 
 /* ---------- Personnage ---------- */
@@ -113,15 +117,15 @@ const reperes = () => `${retourSemence()}<header class="entete"><h1 tabindex="-1
 
 /* ---------- Affichage ---------- */
 
-const PAGES = { accueil: ["Aujourd’hui", accueil, "M5 12.5l4.5 4.5L19 7.5"], parcours: ["Parcours", parcours, "M5 6h14v13H5zM5 10h14M9 4v3M15 4v3"], personnage: ["Personnage", heros, "M12 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 20c.6-4 3.3-6 7-6s6.4 2 7 6"], reperes: ["Repères", reperes, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z"] };
+const PAGES = { accueil: ["Aujourd’hui", accueil, "M5 12.5l4.5 4.5L19 7.5"], quetes: ["Quêtes", quetes, "M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"], parcours: ["Parcours", parcours, "M5 6h14v13H5zM5 10h14M9 4v3M15 4v3"], personnage: ["Personnage", heros, "M12 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 20c.6-4 3.3-6 7-6s6.4 2 7 6"], reperes: ["Repères", reperes, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z"] };
 const lieu = () => { const h = location.hash.slice(1); return PAGES[h] ? h : "accueil"; };
 let premiere = true;
 function afficher(garder = false) {
   if (jourAffiche !== aujourdhui()) { jourAffiche = aujourdhui(); hier = false; }
-  const l = lieu(), neuf = !S.d.quetes.length && !Object.keys(S.d.faits).length && l === "accueil", ouverts = garder && !!page.querySelector("details[open]");
-  page.innerHTML = typo(neuf ? bienvenue() : PAGES[l][1]()); page.className = "page-" + l;
+  const l = lieu(), ouverts = garder && !!page.querySelector("details[open]");
+  page.innerHTML = typo(PAGES[l][1]()); page.className = "page-" + l;
   if (ouverts) page.querySelector("details")?.setAttribute("open", "");
-  onglets.hidden = neuf; for (const a of onglets.children) a.getAttribute("href") === "#" + l ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+  for (const a of onglets.children) a.getAttribute("href") === "#" + l ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   document.title = l === "accueil" ? "Sept Fois" : `${PAGES[l][0]}, Sept Fois`; colorier();
   if (!garder) { void page.offsetWidth; page.classList.add("arrivee"); scrollTo(0, 0); if (!premiere) page.querySelector("h1")?.focus({ preventScroll: true }); }
   premiere = false;
@@ -148,7 +152,7 @@ ${!q && idees.length ? `<label class="case"><span>Partir d’une idée</span><se
 <fieldset class="choix jours" data-si="jours"><legend class="lecteur">Jours</legend>${LETTRES.map((t, i) => `<label><input type="checkbox" name="jour" value="${i}" ${jours.includes(i) ? "checked" : ""}><span aria-hidden="true">${t}</span><span class="lecteur">${JOURS[i]}</span></label>`).join("")}</fieldset>
 <fieldset class="choix jours" data-si="semaine"><legend class="lecteur">Nombre de fois par semaine</legend>${[1, 2, 3, 4, 5, 6].map(n => `<label><input type="radio" name="fois" value="${n}" ${(sem ? v.rythme.fois : 2) === n ? "checked" : ""}><span>${n}</span></label>`).join("")}</fieldset>
 <button class="bouton" value="oui">Enregistrer</button><button class="bouton second" value="non" formnovalidate>Annuler</button>
-${q ? `<div class="liens"><button class="lien" value="pause" formnovalidate>Mettre en pause</button><button class="lien danger" value="supprimer" formnovalidate>Supprimer</button></div>` : ""}</form>`);
+${q ? `<div class="liens"><button class="lien" value="pause" formnovalidate>Mettre en pause</button><button class="lien danger" value="supprimer" formnovalidate>Retirer</button></div>` : ""}</form>`);
   const f = boite.querySelector("form"), e = f.elements, montrer = () => { f.querySelector("summary .visuel").src = `images/visuels/${visuel({ nom: e.nom.value, domaine: e.domaine.value, visuel: e.visuel.value })}.webp`; };
   f.addEventListener("input", montrer);
   const ajuster = () => { for (const x of f.querySelectorAll("[data-si]")) x.hidden = !{ points: e.domaine.value !== "dieu", dieu: e.domaine.value === "dieu", jours: e.genre.value === "jours", semaine: e.genre.value === "semaine" }[x.dataset.si]; };
@@ -174,13 +178,13 @@ async function plusieurs() {
 <button class="bouton second" value="non" formnovalidate>Annuler</button></form>`);
     const e = boite.querySelector("form").elements;
     boite.querySelector("[data-copier]").onclick = async x => { const b = x.currentTarget; try { await navigator.clipboard.writeText(CONSIGNE); b.textContent = "Consigne copiée"; } catch { e.consigne.focus(); e.consigne.select(); b.textContent = "Sélectionnée : touche Copier"; } };
-    const r = await ouvrir(); texte = e.liste.value; if (r !== "voir" && !GROUPES[r]) return 0;
+    const r = await ouvrir(); texte = e.liste.value; if (r !== "voir" && !GROUPES[r]) return [];
     const lot = lireListe(GROUPES[r]?.quetes || texte, S.d.quetes.map(q => q.nom));
     if (!lot.quetes.length) { note = lot.doublons ? "Ces quêtes sont déjà dans ta liste." : "Je n’ai trouvé aucune habitude. Écris-en une par ligne."; continue; }
-    note = ""; const n = await verifier(lot); if (n >= 0) return n;
+    note = ""; const L = await verifier(lot); if (L) return L;
   }
 }
-// Renvoie le nombre de quêtes ajoutées, 0 si on annule, -1 pour revenir à la liste.
+// Renvoie les quêtes ajoutées, une liste vide si on annule, null pour revenir à la liste.
 async function verifier({ quetes: Q, doublons, trop }) {
   const mis = [doublons ? `${s(doublons, "doublon")} de côté.` : "", trop ? `${MAX_LISTE} quêtes au maximum à la fois : ${trop} en trop.` : ""].filter(Boolean).join(" ");
   boite.innerHTML = typo(`<form method="dialog" class="pile fiche apercu"><h2>${Q.length > 1 ? "Vérifie tes quêtes" : "Vérifie ta quête"}</h2><p>Décoche ce qui peut attendre. Touche un visuel pour le changer.${mis ? " " + mis : ""}</p>
@@ -191,8 +195,8 @@ async function verifier({ quetes: Q, doublons, trop }) {
   const fermer = () => { f.querySelector(".grille")?.remove(); f.querySelector('[aria-expanded="true"]')?.setAttribute("aria-expanded", "false"); };
   f.addEventListener("click", x => { const b = x.target.closest(".changer"); if (!b) return; const ouvert = b.getAttribute("aria-expanded") === "true"; fermer(); if (!ouvert) { b.setAttribute("aria-expanded", "true"); b.parentElement.insertAdjacentHTML("beforeend", grille("visuel", visuel(Q[b.dataset.i]))); } });
   f.addEventListener("change", x => { if (x.target.name === "visuel") { const b = f.querySelector('[aria-expanded="true"]'); Q[b.dataset.i].visuel = x.target.value; b.querySelector("img").src = `images/visuels/${x.target.value}.webp`; fermer(); b.focus(); } compter(); });
-  compter(); const r = await ouvrir(); if (r === "retour") return -1; if (r !== "oui") return 0;
-  const L = gardees(); for (const q of L) S.ecrireQuete(q); return L.length;
+  compter(); const r = await ouvrir(); if (r === "retour") return null;
+  return r === "oui" ? gardees().map(S.ecrireQuete) : [];
 }
 
 async function feter() {
@@ -214,20 +218,25 @@ function marquer(id, courte, bouton) {
 
 /* ---------- Actions ---------- */
 
+// Retirer se rattrape d'un geste : la quête revient à sa place. Les points et l'historique ne bougent jamais.
+function oter(ids, texte = "Quête retirée. Tes points restent.") {
+  const avant = S.d.quetes.filter(q => ids.includes(q.id)).map(q => [S.d.quetes.indexOf(q), q]); for (const i of ids) S.supprimerQuete(i); afficher(true);
+  if (garde()) dire(texte, texte.startsWith("Ajout") ? null : () => { for (const [i, q] of avant) if (!S.trouver(q.id)) S.d.quetes.splice(i, 0, q); S.garder(); afficher(true); });
+}
+
 const faire = {
   cocher(id, b) { const jour = hier ? R.decaler(aujourdhui(), -1) : aujourdhui(); if (S.d.faits[jour]?.[id]) { S.decocher(id, jour); afficher(true); garde(); page.querySelector(`.cocher[data-id="${id}"]`)?.focus({ preventScroll: true }); } else return marquer(id, false, b); },
   courte: (id, b) => marquer(id, true, b),
   hier() { hier = !hier; afficher(true); }, vu() { S.d.retourVu = aujourdhui(); S.garder(); afficher(true); },
   async ajouter() { const q = await formulaire(); if (q?.id) { afficher(true); garde() && dire("Quête ajoutée."); } },
-  async plusieurs() { const n = await plusieurs(); if (n) { afficher(lieu() === "accueil" && !onglets.hidden); garde() && dire(`${s(n, "quête ajoutée")}.`); } },
+  async plusieurs() { const L = await plusieurs(); if (L.length) { afficher(true); garde() && dire(`${s(L.length, "quête ajoutée")}.`, () => { for (const q of L) S.supprimerQuete(q.id); afficher(true); dire("Ajout annulé."); }); } },
   async modifier(id) {
     const q = S.trouver(id), r = await formulaire(q);
-    if (r === "pause") { S.ecrireQuete({ ...q, pause: true }); dire("En pause. Tu la retrouves dans Parcours."); }
-    else if (r === "supprimer") { if (await demander({ titre: "Supprimer cette quête ?", texte: "Elle quitte ta liste. Tes points et ton historique restent.", oui: "Supprimer", danger: true })) S.supprimerQuete(id); }
+    if (r === "pause") { S.ecrireQuete({ ...q, pause: true }); dire("En pause. Tu la retrouves dans Quêtes."); }
+    else if (r === "supprimer") { return oter([id]); }
     afficher(true); garde();
   },
   reprendre(id) { S.ecrireQuete({ ...S.trouver(id), pause: false }); afficher(true); dire("La quête est de retour."); },
-  commencer() { const c = [...page.querySelectorAll('[name="idee"]:checked')]; if (!c.length) return dire("Choisis au moins une quête, ou écris la tienne."); for (const x of c) S.ecrireQuete(IDEES[x.value]); afficher(); garde(); },
   async jour(j) { const f = Object.entries(S.d.faits[j] || {}); boite.innerHTML = typo(`<form method="dialog" class="pile"><h2>${dateLongue(j)}</h2>${f.length ? `<ul class="bilan">${f.map(([i, x]) => `<li>${image(visuel(S.trouver(i) || x))}<span>${sur(x.nom)}${x.courte ? "<small>Version courte</small>" : ""}</span><b>${x.xp ? "+" + x.xp : ""}</b></li>`).join("")}</ul>` : `<p>Rien de noté ce jour-là, et ce n’est pas grave.</p>`}<button class="bouton second" value="non">Fermer</button></form>`); await ouvrir(); },
   tenue(n) { S.d.perso.tenue = +n; S.garder(); afficher(true); }, decor(x) { S.d.perso.decor = x; S.garder(); afficher(true); },
   async recompense() {
@@ -256,7 +265,12 @@ page.addEventListener("click", e => { const b = e.target.closest("[data-faire]")
 page.addEventListener("change", e => {
   const { name, value } = e.target;
   if (name === "teint" || name === "cheveux") { S.d.perso[name] = value; S.garder(); colorier(); garde(); }
-  if (name === "idee" && page.querySelectorAll('[name="idee"]:checked').length > 3) { e.target.checked = false; dire("Trois suffisent pour commencer. Tu en ajouteras plus tard."); }
+  if (name === "idee") {
+    const q = IDEES[value], lieuIdee = () => page.querySelector(`[name="idee"][value="${value}"]`), haut = lieuIdee().parentElement.getBoundingClientRect().top;
+    if (e.target.checked) { const n = S.ecrireQuete(q); if (garde()) dire(S.actives().length > 3 && !S.xp() ? "Ajoutée. Trois suffisent souvent pour commencer." : "Quête ajoutée.", () => oter([n.id], "Ajout annulé.")); }
+    else oter(S.d.quetes.filter(x => simple(x.nom) === simple(q.nom)).map(x => x.id));
+    afficher(true); scrollBy(0, lieuIdee().parentElement.getBoundingClientRect().top - haut); lieuIdee().focus({ preventScroll: true }); // la page ne saute pas
+  }
 });
 addEventListener("hashchange", () => { if (boite.open) boite.close(); hier = false; afficher(); });
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); invitation = e; });

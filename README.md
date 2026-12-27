@@ -39,6 +39,7 @@ Suivi de petites habitudes, avec un personnage qui avance. Le nom vient de Prove
 | Les points, les niveaux, la règle des 7 pierres | `sept-fois/regles.js`, puis lancer `node tests/sept-fois-regles.mjs` |
 | Les textes des écrans | `sept-fois/app.js` |
 | Les couleurs et les décors | `sept-fois/style.css` |
+| Les idées à cocher de l'onglet Quêtes | `IDEES`, dans `sept-fois/donnees.js` |
 | Les groupes prêts (Matin, Soir, etc.) et la consigne pour une IA | `GROUPES` et `CONSIGNE`, dans `sept-fois/donnees.js` |
 | Le visuel choisi pour un mot (« courir » donne le chronomètre) | `MOTS`, dans `sept-fois/visuels.js` |
 | Un dessin de visuel | Remplacer le PNG dans `ressources/sept-fois/visuels` en gardant son nom, puis lancer `python3 outils/visuels.py` |
