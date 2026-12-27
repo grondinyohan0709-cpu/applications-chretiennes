@@ -1,0 +1,225 @@
+/* Personnalité de Fruit de l'Esprit : des pages blanches et dorées, un fruit net dans la lumière.
+   La couleur de la lueur (--teinte) vient du fruit affiché, voir donnees.js.
+   --clarte va de 0 (nuit) à 1 (plein jour) : c'est la part du parcours terminée. */
+@property --teinte { syntax: "<color>"; inherits: true; initial-value: #D9AE55; }
+@property --clarte { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --rayon { syntax: "<number>"; inherits: false; initial-value: 1; }
+
+#page { display: block; min-height: 100vh; min-height: 100dvh; padding-bottom: calc(92px + env(safe-area-inset-bottom)); transition: --teinte 900ms ease, --clarte 2.8s ease 300ms; background:
+  radial-gradient(130% 620px at 100% -60px, color-mix(in srgb, var(--teinte) 20%, #FFE9B8), color-mix(in srgb, var(--teinte) 7%, #FFF5DC) 40%, transparent 76%), linear-gradient(var(--lait), var(--blanc) 900px); background-repeat: no-repeat; }
+.bloc { width: 100%; max-width: var(--colonne); margin-inline: auto; padding-inline: max(24px, env(safe-area-inset-left)) max(24px, env(safe-area-inset-right)); }
+.bloc.carte { width: calc(100% - 40px); padding-inline: var(--e5); max-width: calc(var(--colonne) - 40px); }
+#page > .bloc + .bloc { margin-top: var(--e7); }
+.salon > .bloc { margin-top: var(--e8); }
+.entete { width: 100%; max-width: var(--colonne); margin: 0 auto var(--e6); padding: calc(var(--e7) + env(safe-area-inset-top)) 24px 0; }
+.entete p { margin-top: var(--e3); color: var(--c-doux); }
+.action { font: 500 1.35rem/1.35 var(--serif); color: var(--c-titre); }
+.installation ol { margin: 0; padding-left: 1.3em; }
+.installation li + li { margin-top: var(--e2); }
+
+/* ---------- Le sujet net et son écho géant, qui descend derrière le texte ---------- */
+.decor { position: relative; }
+.decor img { position: absolute; width: auto; aspect-ratio: 1; user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; }
+.vrai { height: 66%; left: 54%; bottom: 7%; transform: translateX(-50%); filter: drop-shadow(0 26px 24px rgb(90 62 14 / .32)) drop-shadow(0 4px 6px rgb(90 62 14 / .22)); }
+.echo { height: 196%; left: 16%; top: -34%; opacity: .2; filter: saturate(.85) brightness(1.25); -webkit-mask-image: linear-gradient(200deg, #000 26%, transparent 74%); mask-image: linear-gradient(200deg, #000 26%, transparent 74%); }
+@keyframes eclaire { from { opacity: 0; transform: translateX(-42%) scale(.9); } }
+@keyframes glisse { from { opacity: 0; transform: translateX(50px); } }
+.decor .vrai { animation: eclaire 900ms var(--courbe); }
+.decor .echo { animation: glisse 1.4s var(--courbe); }
+
+/* Un décor ne doit jamais recouvrir ni bloquer un bouton. */
+.decor, .ciel, .tronc { pointer-events: none; }
+
+/* ---------- Titres en capitales : la signature des écrans sombres ---------- */
+.legende h1, .fiche h1, .entete h1 { font-size: clamp(1.75rem, 7.9vw, 2.3rem); font-weight: 600; letter-spacing: .035em; line-height: 1.08; text-transform: uppercase; }
+
+/* ---------- Accueil : l'arbre passe de la nuit au jour ---------- */
+.scene { position: relative; overflow: clip; border-radius: 0 0 34px 34px; padding: calc(16px + env(safe-area-inset-top)) 0 18px;
+  /* La nuit devient aube dorée, puis plein jour. Sans l'étape de l'aube, le milieu serait gris. */
+  --aube: calc(min(var(--clarte) * 2, 1) * 100%); --jour: calc(max(var(--clarte) * 2 - 1, 0) * 100%);
+  --haut: color-mix(in oklab, #FFE7AE var(--jour), color-mix(in oklab, #C98F3A var(--aube), #0E1016)); --bas: color-mix(in oklab, #FFFDF7 var(--jour), color-mix(in oklab, #F1D9A6 var(--aube), #211C18));
+  background: linear-gradient(var(--haut), var(--bas)); box-shadow: 0 18px 44px rgb(122 90 30 / .16); }
+/* L'aube : une lueur derrière l'arbre, puis des rayons. */
+.ciel { position: absolute; inset: 0; opacity: calc(.2 + var(--clarte) * .8); background: radial-gradient(75% 62% at 62% 30%, rgb(255 244 205 / .95), rgb(255 208 110 / .5) 42%, transparent 78%); }
+.ciel::after { content: ""; position: absolute; width: 1300px; height: 1300px; left: calc(62% - 650px); top: calc(30% - 650px); opacity: calc(var(--clarte) * .8); background: repeating-conic-gradient(from 8deg, transparent 0 7deg, rgb(255 255 255 / .5) 11deg, transparent 15deg 22deg); -webkit-mask-image: radial-gradient(closest-side, transparent 12%, #000 30%, transparent 86%); mask-image: radial-gradient(closest-side, transparent 12%, #000 30%, transparent 86%); }
+.arbre { position: relative; width: min(94vw, 500px, calc(43dvh + 20px)); margin: 0 auto; }
+.arbre::before { content: ""; position: absolute; left: 4%; right: 20%; bottom: -1%; height: 9%; background: radial-gradient(closest-side, rgb(20 12 2 / .5), transparent); }
+/* Le même arbre en trois couches : dans la pénombre, éclairé là où un fruit est terminé, puis la branche qui vient de s'éclairer. */
+.tronc { position: relative; display: block; width: 100%; height: auto; }
+.tronc.ombre { filter: brightness(calc(.42 + var(--clarte) * .58)) saturate(calc(.55 + var(--clarte) * .45)); }
+.tronc.eclaire { position: absolute; inset: 0; }
+.tronc.neuf { animation: illumine 2.8s ease 300ms backwards; }
+@keyframes illumine { from { --rayon: 0; } }
+.fruit { position: absolute; display: grid; place-items: center; width: 24%; aspect-ratio: 1; transform: translate(-50%, -50%); animation: murit 900ms var(--courbe) calc(var(--i) * 70ms) backwards; }
+.fruit::before { content: ""; position: absolute; inset: 0; }
+.fruit img { position: relative; display: block; width: 90%; height: auto; object-fit: contain; filter: drop-shadow(0 7px 8px rgb(20 12 2 / .5)); transition: transform 300ms var(--courbe); }
+/* Une brise passe d'un fruit à l'autre : ils sont vivants, on peut les toucher. */
+.fruit img { transform-origin: 50% 0; animation: brise 7s ease-in-out calc(1.4s + var(--i) * 260ms) infinite; }
+@keyframes brise { 0%, 22%, 100% { rotate: 0deg; scale: 1; } 5% { rotate: 5deg; scale: 1.07; } 11% { rotate: -4deg; scale: 1.05; } 17% { rotate: 1.5deg; scale: 1.01; } }
+.fruit:active img { animation: none; scale: 1.14; filter: brightness(1.15) drop-shadow(0 0 14px rgb(235 217 176 / .8)); }
+.appel { position: absolute; z-index: 2; top: 92%; padding: 4px 12px; border-radius: 99px; background: var(--or-metal); box-shadow: 0 6px 16px rgb(0 0 0 / .45); color: #2A210F; font-size: .8125rem; font-weight: 700; line-height: 1.35; white-space: nowrap; }
+.fruit:has(.appel) { z-index: 2; }
+/* Un fruit pas encore parcouru dort dans la pénombre, mais il reste bien visible. */
+.fruit.vert:not(:has(.appel)) img { filter: saturate(.62) brightness(.74) drop-shadow(0 7px 8px rgb(20 12 2 / .5)); }
+/* Un seul état visible : la lumière reste sur un fruit parcouru. */
+.fruit.dore::before { inset: -14%; background: radial-gradient(closest-side, rgb(255 214 130 / .85), rgb(235 190 100 / .32) 55%, transparent); }
+.fruit.dore img { filter: drop-shadow(0 0 1px #FFE3A3) drop-shadow(0 0 1px #FFE3A3) drop-shadow(0 0 5px rgb(255 214 130 / .9)); }
+.fruit.dore::before { opacity: .62; }
+.fruit:focus-visible { border-radius: 18px; }
+@keyframes murit { from { opacity: 0; transform: translate(-50%, -50%) scale(.7); } }
+.salon > .legende { margin-top: var(--e5); }
+.legende p { margin-top: var(--e2); max-width: 36ch; line-height: 1.5; color: var(--c-doux); }
+
+/* ---------- Vignettes et points ---------- */
+.vignettes { position: relative; display: flex; align-items: flex-start; gap: 14px; width: 100%; max-width: calc(var(--colonne) + 24px); margin: var(--e5) auto 0; padding: 0 24px 34px; overflow-x: auto; scrollbar-width: none; scroll-padding-left: 24px; }
+.vignettes::-webkit-scrollbar { display: none; }
+.vignettes + .bloc { margin-top: var(--e5); }
+.vignette { position: relative; flex: 0 0 clamp(138px, 41vw, 170px); height: 206px; border-radius: 16px; overflow: hidden; background: linear-gradient(var(--blanc), #FFF6E1); border: 1px solid var(--c-trait); box-shadow: 0 10px 24px rgb(122 90 30 / .10); text-decoration: none; color: var(--encre); }
+.vignette:nth-child(even) { margin-top: 30px; height: 176px; }
+.vignette img { position: absolute; width: 78%; height: auto; left: 11%; bottom: 34px; -webkit-mask-image: linear-gradient(#000 60%, transparent 98%); mask-image: linear-gradient(#000 60%, transparent 98%); }
+.vignette b { position: absolute; left: 14px; right: 10px; bottom: 13px; font-size: .9375rem; font-weight: 600; line-height: 1.2; }
+.vignette small { position: absolute; left: 14px; top: 17px; font-size: .8125rem; font-weight: 600; color: var(--or-texte); }
+.pastille { position: absolute; z-index: 1; top: 10px; right: 10px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #FBEBC6; color: var(--or-texte); }
+.pastille .icone { width: 15px; height: 15px; stroke-width: 2.2; }
+.vignettes a:focus-visible { outline-offset: -4px; border-radius: 16px; }
+.points { position: absolute; z-index: 1; left: 26px; bottom: 9%; display: grid; gap: 9px; }
+.points i { width: 4px; height: 4px; border-radius: 50%; background: var(--or-texte); opacity: .35; }
+.points .actif { opacity: 1; transform: scale(1.5); }
+
+/* ---------- Fiche ---------- */
+.rond { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; color: var(--encre); background: rgb(255 255 255 / .82); box-shadow: 0 2px 10px rgb(122 90 30 / .16); }
+.tete { position: relative; overflow-x: clip; padding-top: env(safe-area-inset-top); }
+.tete ~ * { position: relative; }
+.tete .decor { height: clamp(290px, 46dvh, 420px); max-width: 560px; margin-inline: auto; }
+.tete .rond { position: absolute; z-index: 1; top: calc(12px + env(safe-area-inset-top)); left: 18px; }
+.fiche { padding-top: var(--e3); }
+.idee { margin-top: var(--e2); max-width: 32ch; line-height: 1.5; color: var(--c-texte); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--e5); row-gap: var(--e2); margin-top: var(--e4); }
+.gestes, .lectures { list-style: none; margin: 0; padding: 0; }
+.pile > .gestes, .pile > .lectures { margin-top: var(--e3); }
+.gestes li, .lectures li { padding: var(--e3) 0; border-top: 1px solid var(--c-trait); }
+.gestes .choisi { color: var(--c-titre); font-weight: 600; }
+.gestes .voix { display: block; }
+.lectures li { display: flex; flex-wrap: wrap; column-gap: var(--e3); }
+.lectures b { color: var(--c-titre); font-weight: 600; }
+.lectures span { color: var(--c-doux); }
+
+/* ---------- Étape guidée : on contemple l'image, puis on lit et on écrit sur une feuille blanche ---------- */
+.guide { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; margin-bottom: calc(-92px - env(safe-area-inset-bottom)); overflow: clip; }
+.barre { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: var(--e2); padding: calc(var(--e2) + env(safe-area-inset-top)) var(--e3) var(--e1); background: linear-gradient(rgb(255 251 242 / .94) 60%, transparent); }
+.barre nav { flex: 1; display: flex; justify-content: space-between; max-width: var(--colonne); margin-inline: auto; }
+.barre nav a { display: grid; place-items: center; min-height: 44px; padding: 0 1px; font-size: .8125rem; font-weight: 500; color: var(--c-doux); text-decoration: none; border-bottom: 2px solid transparent; }
+.barre nav a[aria-current] { color: var(--encre); font-weight: 700; border-color: var(--or); }
+.guide .decor { position: relative; width: 100%; max-width: 560px; margin-inline: auto; height: 172px; flex: none; }
+.guide .decor .vrai { height: 88%; left: 66%; bottom: 0; animation: none; }
+.guide .decor .echo { height: 260%; left: 22%; top: -60%; animation: none; }
+.contemple .decor { height: clamp(150px, 27dvh, 240px); }
+.contemple .decor .vrai { height: 78%; bottom: 5%; }
+.contenu { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; }
+.contenu > .bloc { flex: 1; padding-top: var(--e6); padding-bottom: var(--e6); }
+.contemple .contenu > .bloc { padding-top: var(--e4); }
+.contenu h1 { font-size: clamp(1.95rem, 8.4vw, 2.5rem); }
+.contenu h1 + .voix { margin-top: var(--e5); }
+.contenu h2, .contenu section { margin-top: var(--e6); }
+.contenu section h2 { margin-top: 0; }
+.question { font: 500 1.4rem/1.35 var(--serif); color: var(--c-titre); }
+.pied { position: sticky; bottom: 0; display: flex; gap: var(--e3); width: 100%; max-width: var(--colonne); margin-inline: auto; padding: var(--e4) 24px calc(var(--e3) + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--c-fond) 16px); }
+.pied .second { width: 54px; flex: none; padding: 0; background: var(--c-fond); }
+details { border-block: 1px solid var(--c-trait); }
+summary { min-height: 48px; display: flex; align-items: center; justify-content: space-between; font-weight: 600; color: var(--c-titre); cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; width: 9px; height: 9px; margin-right: 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform var(--rapide); }
+details[open] summary::after { transform: rotate(225deg); }
+details p { padding-bottom: var(--e4); }
+.choix { margin: var(--e4) 0 0; padding: 0; border: 0; display: grid; gap: var(--e3); }
+.choix label { position: relative; display: block; cursor: pointer; }
+.choix input { position: absolute; opacity: 0; inset: 0; }
+.choix span { display: flex; gap: var(--e3); align-items: flex-start; padding: var(--e4); border: 1.5px solid var(--c-trait); border-radius: var(--rayon-carte); background: var(--c-surface); line-height: 1.45; transition: background var(--rapide), border-color var(--rapide); }
+.choix span::before { content: ""; flex: none; width: 22px; height: 22px; margin-top: 1px; border: 1.5px solid var(--c-doux); border-radius: 50%; }
+.choix :checked + span { border-color: var(--or); background: var(--c-choisi); }
+.choix :checked + span::before { border: 6px solid var(--or); background: var(--blanc); }
+.choix :focus-visible + span { outline: 3px solid var(--or); outline-offset: 3px; }
+
+/* ---------- Fin d'étape ---------- */
+.fin { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; min-height: 100dvh; margin-bottom: calc(-92px - env(safe-area-inset-bottom)); padding-block: env(safe-area-inset-top) var(--e5); overflow: clip; text-align: center; }
+.fin .decor { width: 100%; max-width: 560px; margin-inline: auto; height: clamp(230px, 38dvh, 360px); }
+.fin .vrai { left: 50%; animation-name: naissance; animation-duration: 1.6s; }
+@keyframes naissance { from { opacity: 0; transform: translateX(-50%) scale(.8); filter: brightness(.2); } }
+.fin .bloc { position: relative; }
+.fin h1 { font-size: clamp(1.95rem, 8.4vw, 2.5rem); margin-bottom: var(--e4); }
+.fin .petit { margin-top: var(--e4); }
+.fin .action { margin-top: var(--e1); }
+.fin .bouton { margin-top: var(--e5); }
+.fin .lien { margin-top: var(--e2); }
+.collier { display: flex; justify-content: center; gap: 4px; margin: var(--e4) auto var(--e5); max-width: 330px; }
+.collier img { flex: 1; width: 0; aspect-ratio: 1; height: auto; opacity: .3; filter: grayscale(1); }
+.collier .dore { opacity: 1; filter: none; }
+
+/* ---------- Carnet et repères ---------- */
+.note { position: relative; overflow: hidden; }
+.note > img { position: absolute; top: 8px; right: 10px; width: 64px; height: 64px; }
+.note:has(> img) .voix { padding-right: 60px; }
+.texte { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: var(--e3); color: var(--c-titre); }
+.note:has(> img) .texte { padding-top: var(--e2); }
+.note .liens { margin-top: var(--e2); margin-bottom: -10px; }
+.vide { padding-block: var(--e6); font: 400 1.35rem/1.4 var(--serif); color: var(--c-titre); }
+.suite { margin-top: var(--e7); padding-block: var(--e7); margin-bottom: calc(-92px - env(safe-area-inset-bottom)); padding-bottom: calc(92px + var(--e6) + env(safe-area-inset-bottom)); }
+.suite > * + * { margin-top: var(--e7); }
+dialog .champ { min-height: 180px; }
+
+/* Finition premium Semence — uniquement cette application. */
+:root {
+  --lait: #fffcf6; --or: #b68b49; --or-vif: #d3a657;
+  --or-texte: #76521c; --encre: #29251e; --c-texte: #50483e;
+  --c-doux: #655b4e; --c-trait: rgb(166 121 51 / .24);
+  --or-metal: linear-gradient(155deg,#f6dfa6 0%,#dcb66c 52%,#c39446 100%);
+  --ombre: 0 1px 2px rgb(65 43 14 / .05),0 12px 30px rgb(91 64 23 / .10);
+}
+#page { background:
+  radial-gradient(120% 540px at 90% 0, color-mix(in srgb,var(--teinte) 12%,#fff5dd),transparent 80%),
+  linear-gradient(#fffcf6,#fff 800px); }
+.bouton:not(.second):not(.danger) { border: 1px solid #b78b43; box-shadow: inset 0 1px 0 #fff0c8,0 6px 16px rgb(123 82 24 / .18); }
+.bouton.second { background: rgb(255 255 255 / .56); }
+.carte, dialog { border: 1px solid var(--c-trait); box-shadow: var(--ombre); }
+.scene {
+  max-width: 760px; margin: 0 auto; border-radius: 0 0 30px 30px;
+  --haut: color-mix(in oklab,#ffedc5 var(--jour),color-mix(in oklab,#b98b48 var(--aube),#121e1b));
+  --bas: color-mix(in oklab,#fffaf0 var(--jour),color-mix(in oklab,#f0d7a4 var(--aube),#181b18));
+  background: radial-gradient(ellipse at 50% 35%,rgb(209 170 92 / .14),transparent 70%),linear-gradient(155deg,var(--haut),var(--bas));
+  box-shadow: 0 15px 40px rgb(64 45 14 / .19),inset 0 -1px 0 rgb(222 190 120 / .35);
+}
+.ciel { opacity: calc(.30 + var(--clarte) * .70); background: radial-gradient(ellipse at 55% 25%,rgb(255 239 174 / .65),rgb(222 172 76 / .20) 36%,transparent 72%); }
+.ciel::after { opacity: calc(var(--clarte) * .34); }
+.arbre { width: min(94vw,480px,calc(45dvh + 16px)); }
+.arbre::before { left: 8%; right: 12%; bottom: -1%; height: 8%; background: radial-gradient(closest-side,rgb(0 0 0 / .48),transparent); }
+.tronc.ombre { filter: brightness(calc(.62 + var(--clarte) * .38)) saturate(calc(.70 + var(--clarte) * .30)); }
+.fruit img { filter: drop-shadow(0 5px 7px rgb(14 12 4 / .42)); }
+.fruit.vert:not(:has(.appel)) img { filter: saturate(.82) brightness(.91) drop-shadow(0 5px 7px rgb(14 12 4 / .42)); }
+.appel { padding: 5px 13px; border: 1px solid #d5b16a; box-shadow: 0 4px 14px rgb(0 0 0 / .32),inset 0 1px 0 #fff0c8; }
+.salon > .legende { margin-top: 30px; text-align: center; }
+.legende h1 { font-size: clamp(2rem,7.8vw,2.7rem); font-weight: 500; letter-spacing: .01em; text-transform: none; }
+.legende p { margin: 10px auto 0; max-width: 37ch; }
+.vignettes { gap: 12px; scroll-snap-type: x proximity; padding-block: 4px 22px; }
+.vignette,.vignette:nth-child(even) { flex-basis: clamp(135px,39vw,174px); height: 186px; margin-top: 0; border-radius: 19px; scroll-snap-align: start; background: radial-gradient(ellipse at 50% 45%,#fff9e8,#fffdf8 76%); box-shadow: 0 4px 14px rgb(113 79 25 / .09); }
+.vignette img { width: 79%; left: 10.5%; bottom: 30px; mask-image: none; -webkit-mask-image: none; filter: drop-shadow(0 7px 7px rgb(90 56 10 / .13)); }
+.vignette b { font-size: .95rem; left: 12px; right: 12px; bottom: 12px; text-align: center; }
+.vignette small { top: 12px; left: 12px; }
+.pastille { background: #f5e6c6; width: 29px; height: 29px; }
+.salon > .bloc.pile .parole { padding: 16px 0 16px 18px; border-left: 2px solid #c5a46d; }
+.tete .decor .vrai { filter: drop-shadow(0 16px 16px rgb(90 62 14 / .22)); }
+.tete .decor .echo,.guide .decor .echo { opacity: .13; }
+.fiche h1,.entete h1 { text-transform: none; font-weight: 500; letter-spacing: .005em; }
+.guide .barre { background: linear-gradient(#fffcf6 75%,transparent); }
+.contenu .parole blockquote { line-height: 1.42; }
+.feuille { border-radius: 26px 26px 0 0; box-shadow: 0 -1px 0 var(--c-trait),0 -9px 26px rgb(122 90 30 / .08); }
+.onglets { background: rgb(255 252 245 / .94); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 -5px 22px rgb(65 43 14 / .06); }
+.onglets a { min-height: 66px; padding-block: 6px; gap: 4px; }
+.onglets a[aria-current] .icone { padding: 5px 14px; box-sizing: content-box; margin-top: -3px; margin-bottom: -2px; border-radius: 18px; background: #f3e5c7; }
+@media (min-width: 780px) {
+  .scene { margin-top: 20px; border-radius: 30px; }
+  .salon > .legende { margin-top: 36px; }
+}
+@media (max-width: 360px) {
+  .vignette,.vignette:nth-child(even) { height: 176px; }
+  .onglets a { min-height: 60px; }
+}
