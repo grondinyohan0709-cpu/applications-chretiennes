@@ -1,0 +1,52 @@
+/* Variables communes à toutes les applications de la famille.
+   Une application change son univers en redéfinissant les variables --app-*. */
+
+@font-face { font-family: "EB Garamond"; src: url("polices/eb-garamond-latin-wght-normal.woff2") format("woff2"); font-weight: 400 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "EB Garamond"; src: url("polices/eb-garamond-latin-wght-italic.woff2") format("woff2"); font-weight: 400 800; font-style: italic; font-display: swap; }
+@font-face { font-family: "Figtree"; src: url("polices/figtree-latin-wght-normal.woff2") format("woff2"); font-weight: 300 900; font-style: normal; font-display: swap; }
+
+:root {
+  color-scheme: light;
+
+  /* Palette de référence : du blanc, de l'or, une encre chaude */
+  --blanc: #FFFFFF;
+  --lait: #FFFBF2;          /* blanc réchauffé, fond des pages */
+  --or: #C5A46D;            /* traits, contours */
+  --or-vif: #D9AE55;        /* lumière, liserés */
+  --or-texte: #7A5A1E;      /* or lisible sur blanc */
+  --encre: #2B2620;         /* titres */
+  --alerte: #9A3B2A;        /* actions définitives uniquement */
+  --or-metal: linear-gradient(160deg, #F0DBA9, #D2AE6C 58%, #BC9554);
+  --ombre: 0 1px 2px rgb(122 90 30 / .08), 0 14px 34px rgb(122 90 30 / .12);
+
+  /* Personnalité : à redéfinir dans chaque application */
+  --teinte: #D9AE55;          /* lueur du fond, change avec le sujet */
+
+  /* Typographie */
+  --serif: "EB Garamond", Garamond, Georgia, serif;
+  --sans: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --t-petit: 0.875rem;
+  --t-corps: 1.0625rem;
+  --t-verset: clamp(1.5rem, 6.4vw, 1.9rem);
+  --t-titre-2: 1.5rem;
+  --t-titre-1: clamp(2.3rem, 10vw, 3rem);
+
+  /* Espacements : multiples de 4 */
+  --e1: 4px; --e2: 8px; --e3: 12px; --e4: 16px; --e5: 24px; --e6: 32px; --e7: 48px; --e8: 64px;
+
+  /* Formes */
+  --rayon-bouton: 14px;
+  --rayon-carte: 20px;
+  --colonne: 35rem;
+
+  /* Mouvement : lent et discret */
+  --rapide: 160ms;
+  --calme: 420ms;
+  --courbe: cubic-bezier(.2, .7, .2, 1);
+}
+
+/* Un composant n'utilise que les variables --c-*. */
+:root {
+  --c-fond: var(--blanc); --c-titre: var(--encre); --c-texte: #4A443A; --c-doux: #6B6456; --c-voix: var(--or-texte);
+  --c-trait: rgb(197 164 109 / .38); --c-surface: var(--blanc); --c-choisi: #FFF5DC; --c-alerte: var(--alerte);
+}
