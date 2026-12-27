@@ -1,5 +1,6 @@
 // Sauvegarde locale. Rien ne quitte l'appareil.
 import { DOMAINES, TEINTS, CHEVEUX, DECORS } from "./donnees.js";
+import { existe } from "./visuels.js";
 import { cleJour, decaler, joursValides, xpTotal, niveau, gain } from "./regles.js";
 const CLE = "sept-fois:v1";
 const vide = () => ({ version: 1, quetes: [], faits: {}, recompenses: [], perso: { teint: "hale", cheveux: "brun", decor: "matin", tenue: 0 }, niveauVu: 1, retourVu: "", installationVue: false });
@@ -11,9 +12,9 @@ export const nouvelId = () => Date.now().toString(36) + Math.random().toString(3
 
 function quete(q) {
   if (!objet(q) || !id(q.id) || !texte(q.nom, 60)) return null;
-  const domaine = DOMAINES[q.domaine] ? q.domaine : "autre", r = objet(q.rythme) ? q.rythme : {};
+  const domaine = Object.hasOwn(DOMAINES, q.domaine) ? q.domaine : "autre", r = objet(q.rythme) ? q.rythme : {};
   const jours = [0, 1, 2, 3, 4, 5, 6].filter(j => liste(r.jours).includes(j));
-  return { id: q.id, nom: texte(q.nom, 60), courte: texte(q.courte, 60), domaine, taille: entier(q.taille, 1, 3, 1), points: domaine !== "dieu",
+  return { id: q.id, nom: texte(q.nom, 60), courte: texte(q.courte, 60), domaine, visuel: existe(q.visuel) ? q.visuel : "", taille: entier(q.taille, 1, 3, 1), points: domaine !== "dieu",
     rythme: r.genre === "semaine" ? { genre: "semaine", fois: entier(r.fois, 1, 6, 1) } : { genre: "jours", jours: jours.length ? jours : [0, 1, 2, 3, 4, 5, 6] }, pause: q.pause === true };
 }
 // Ne garde que ce que l'on connaît : protège l'application d'une sauvegarde abîmée.

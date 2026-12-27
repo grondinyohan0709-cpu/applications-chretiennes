@@ -1,6 +1,7 @@
 // Vérifie les règles de Sept Fois sans navigateur : node tests/sept-fois-regles.mjs [French.xml]
 import assert from "node:assert/strict"; import { readFileSync } from "node:fs";
-import * as R from "../sept-fois/regles.js"; import { IDEES, DOMAINES, TITRES, TENUES, DECORS, DU_JOUR, VERSETS } from "../sept-fois/donnees.js";
+import { VISUELS, trouve, visuel } from "../sept-fois/visuels.js"; import { lireListe, lireRythme } from "../sept-fois/liste.js"; import { readdirSync } from "node:fs";
+import * as R from "../sept-fois/regles.js"; import { GROUPES, CONSIGNE, IDEES, DOMAINES, TITRES, TENUES, DECORS, DU_JOUR, VERSETS } from "../sept-fois/donnees.js";
 assert.deepEqual([5, 10, 15, 20].map(R.seuil), [280, 1080, 2380, 4180]);
 for (let x = 0, avant = 1; x < 9000; x++) { const v = R.niveau(x); assert(v.n >= avant && v.part >= 0 && v.part < 1 && R.niveau(x + v.reste).n === v.n + 1 && R.niveau(x + v.reste - 1).n === v.n); avant = v.n; }
 assert.equal(R.niveau(1e9).n, 99);
@@ -20,7 +21,20 @@ assert(R.prevue({ rythme: { genre: "jours", jours: [0] } }, "2026-12-28") && !R.
 for (const i of IDEES) assert(DOMAINES[i.domaine] && i.nom.length <= 60 && i.courte && i.courte.length <= 60, i.nom);
 assert.equal(DU_JOUR.length, 7); assert.equal(TENUES[0].niveau, 1); assert.equal(DECORS[0].niveau, 1); assert.equal(TITRES[0][0], 1);
 assert.doesNotMatch(readFileSync(new URL("../sept-fois/donnees.js", import.meta.url), "utf8") + readFileSync(new URL("../sept-fois/app.js", import.meta.url), "utf8"), /[\u2013\u2014]/, "pas de tiret long");
-console.log("ok    règles");
+// Visuels : chaque nom a son image, et la copie hors ligne les connaît toutes
+const ids = Object.keys(VISUELS).sort(), lireF = f => readFileSync(new URL("../sept-fois/" + f, import.meta.url), "utf8"); assert.equal(ids.length, 48);
+assert.deepEqual(readdirSync(new URL("../sept-fois/images/visuels/", import.meta.url)).map(f => f.replace(".webp", "")).sort(), ids); assert.deepEqual(lireF("sw.js").match(/VISUELS = "([^"]+)"/)[1].split(" ").sort(), ids);
+for (const i of ids) assert(DOMAINES[VISUELS[i].domaine], i); for (const i of IDEES) assert(trouve(i.nom), i.nom);
+for (const [n, v] of Object.entries({ "Boire de l’eau": "bouteille-eau", "Boire un café": "tasse-fumante", "BOIRE DU THÉ": "tasse-fumante", "Aller au lit à 22 h": "lune", "Faire mon lit": "lit", "Lire un psaume": "bible", "Lire 10 pages": "livre-ouvert", "Faire les courses": "sac-courses", "Faire une course": "chronometre", "Faire 10 000 pas": "basket-marche", "Écrire un livre": "crayon", "Groupe de jeunes": "relations", "Noter 3 gratitudes": "coeur", "Petit-déjeuner sans sucre": "repas", "Prier": "priere", "Xyz": "" })) assert.equal(trouve(n), v, n);
+assert.equal(visuel({ nom: "Xyz", domaine: "repos" }), "lune"); assert.equal(visuel({ nom: "Xyz" }), "etoile"); assert.equal(visuel({ nom: "Lire", visuel: "velo" }), "velo"); assert.equal(visuel({ nom: "Lire", visuel: "constructor" }), "livre-ouvert");
+// Listes collées
+const J7 = [0, 1, 2, 3, 4, 5, 6]; for (const [t, r] of [["tous les jours", J7], ["en semaine", [0, 1, 2, 3, 4]], ["le week-end", [5, 6]], ["du vendredi au lundi", [0, 4, 5, 6]], ["Lundi, mercredi et vendredi", [0, 2, 4]], ["les dimanches", [6]], ["7 fois par semaine", J7], ["3 fois par semaine", 3], ["deux fois/semaine", 2], ["3x par semaine", 3], ["0 fois par semaine", null], ["demain", null], ["", null]]) { const x = lireRythme(t); assert.deepEqual(x && (x.fois || x.jours), r, t); }
+const lot = lireListe("Matin :\n\n- Courir 3 fois par semaine\r\n2. Lire 10 pages ; Lire une page ; moyen ; en semaine\n[ ] appeler maman (le dimanche)\n* **Sport** | 5 minutes | grand | lundi, jeudi\n10 pompes\ncourir\n FAIRE mon lit\n---\nPrier", ["Faire mon lit"]);
+assert.deepEqual(lot.quetes.map(x => [x.nom, x.courte, x.taille, x.rythme.fois || x.rythme.jours.join(""), x.domaine]), [["Courir", "", 1, 3, "corps"], ["Lire 10 pages", "Lire une page", 2, "01234", "travail"], ["Appeler maman", "", 1, "6", "relations"], ["Sport", "5 minutes", 3, "03", "corps"], ["10 pompes", "", 1, "0123456", "corps"], ["Prier", "", 1, "0123456", "dieu"]]); assert.equal(lot.doublons, 2);
+assert.equal(lireListe(Array.from({ length: 40 }, (_, i) => "Quête " + i).join("\n")).trop, 10); assert(lireListe("mot ".repeat(40)).quetes[0].nom.length <= 60); assert.equal(lireListe("😀\n;;;\n…").quetes.length, 0);
+for (const g of GROUPES) { const l = lireListe(g.quetes).quetes; assert.equal(l.length, 3, g.nom); for (const x of l) assert(trouve(x.nom) && x.courte && VISUELS[g.visuel], x.nom); } assert(lireListe(GROUPES[4].quetes).quetes.every(x => x.domaine === "dieu")); assert.equal(lireListe(CONSIGNE.split("\n").pop()).quetes[0].rythme.fois, 3);
+assert.doesNotMatch(lireF("visuels.js"), /[\u2013\u2014]/);
+console.log("ok    règles, visuels et listes");
 if (process.argv[2]) {
   const xml = readFileSync(process.argv[2], "utf8"), L = { Proverbes: "PRO", Psaume: "PSA", "Éphésiens": "EPH", Luc: "LUK", Galates: "GAL", Lamentations: "LAM", "1 Corinthiens": "1CO" };
   const mots = t => t.toLowerCase().replace("épuisés", "épuisées").replace(/œ/g, "oe").replace(/[^\p{L}]+/gu, " ").trim(); // « épuisés » : coquille connue de ce fichier

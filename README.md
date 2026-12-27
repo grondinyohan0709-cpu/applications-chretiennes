@@ -39,6 +39,10 @@ Suivi de petites habitudes, avec un personnage qui avance. Le nom vient de Prove
 | Les points, les niveaux, la règle des 7 pierres | `sept-fois/regles.js`, puis lancer `node tests/sept-fois-regles.mjs` |
 | Les textes des écrans | `sept-fois/app.js` |
 | Les couleurs et les décors | `sept-fois/style.css` |
+| Les groupes prêts (Matin, Soir, etc.) et la consigne pour une IA | `GROUPES` et `CONSIGNE`, dans `sept-fois/donnees.js` |
+| Le visuel choisi pour un mot (« courir » donne le chronomètre) | `MOTS`, dans `sept-fois/visuels.js` |
+| Un dessin de visuel | Remplacer le PNG dans `ressources/sept-fois/visuels` en gardant son nom, puis lancer `python3 outils/visuels.py` |
+| La lecture d'une liste collée | `sept-fois/liste.js` |
 | Le personnage | Les originaux sont dans `ressources/sept-fois`. `outils/personnage.py` les détoure et prépare les masques de peau et de cheveux |
 
 Règles à garder : les points ne baissent jamais à cause d'un jour manqué, il n'y a pas de série à tenir, et les quêtes « Avec Dieu » ne rapportent pas de points.

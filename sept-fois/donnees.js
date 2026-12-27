@@ -1,13 +1,13 @@
-// Tous les contenus que l'on peut vouloir changer : quêtes proposées, titres, décors, couleurs, versets.
+// Tous les contenus que l'on peut vouloir changer : quêtes proposées, groupes prêts, titres, décors, couleurs, versets.
 
 export const DOMAINES = {
-  corps: { nom: "Corps", trait: "M4 9v6M7 6.5v11M17 6.5v11M20 9v6M7 12h10" },
-  maison: { nom: "Maison", trait: "M4 11.5L12 5l8 6.5M6.5 10v9h11v-9M10 19v-5h4v5" },
-  travail: { nom: "Travail et études", trait: "M12 7c-2-1.6-4.6-2-8-2v12.5c3.4 0 6 .4 8 2 2-1.6 4.6-2 8-2V5c-3.4 0-6 .4-8 2zM12 7v12.5" },
-  relations: { nom: "Relations et service", trait: "M12 19.5S4.5 15 4.5 9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7.5 1.6c0 5.4-7.5 9.9-7.5 9.9z" },
-  repos: { nom: "Repos", trait: "M19 14.5A7.5 7.5 0 1 1 10 5a6 6 0 0 0 9 9.5z" },
-  dieu: { nom: "Avec Dieu", trait: "M12 4v16M7.5 9h9" },
-  autre: { nom: "Autre", trait: "M12 5l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" }
+  corps: { nom: "Corps" },
+  maison: { nom: "Maison" },
+  travail: { nom: "Travail et études" },
+  relations: { nom: "Relations et service" },
+  repos: { nom: "Repos" },
+  dieu: { nom: "Avec Dieu" },
+  autre: { nom: "Autre" }
 };
 
 // taille : 1 petite, 2 moyenne, 3 grande. jours : 0 = lundi. Les quêtes « dieu » ne rapportent jamais de points.
@@ -26,6 +26,24 @@ export const IDEES = [
   { nom: "Lire la Bible", courte: "Lire un verset", domaine: "dieu", taille: 1, rythme: tous },
   { nom: "Prendre un temps de prière", courte: "Dire merci en une phrase", domaine: "dieu", taille: 1, rythme: tous }
 ];
+
+// Groupes prêts pour « Ajouter plusieurs quêtes ». Une ligne : nom ; version courte ; effort ; rythme (tous les jours si rien n'est écrit).
+export const GROUPES = [
+  { nom: "Matin", visuel: "reveil", quetes: `Boire un verre d’eau au réveil ; Boire une gorgée ; petit\nFaire mon lit ; Tirer la couette ; petit\nPréparer ma journée ; Choisir une seule priorité ; petit` },
+  { nom: "Soir", visuel: "lune", quetes: `Poser le téléphone 30 minutes avant de dormir ; Poser le téléphone 5 minutes avant ; moyen\nPréparer mes affaires du lendemain ; Sortir une seule chose ; petit\nNoter une gratitude ; Dire merci en une phrase ; petit` },
+  { nom: "Maison", visuel: "maison", quetes: `Ranger 10 minutes ; Ranger 3 objets ; moyen\nFaire la vaisselle ; Laver une assiette ; petit\nLancer une lessive ; Remplir la machine ; moyen ; 2 fois par semaine` },
+  { nom: "Études", visuel: "livre-ouvert", quetes: `Réviser 25 minutes ; Relire une page ; moyen ; en semaine\nLire 10 pages ; Lire une page ; moyen\nPréparer ma semaine ; Noter une échéance ; petit ; le dimanche` },
+  { nom: "Avec Dieu", visuel: "bible", quetes: `Lire la Bible ; Lire un verset\nPrendre un temps de prière ; Dire merci en une phrase\nAller au culte ; Regarder le culte en ligne ; 1 fois par semaine` }
+];
+// Consigne à donner à une IA pour obtenir une liste que l'application sait lire.
+export const CONSIGNE = `Aide-moi à créer une liste de petites habitudes réalistes. Pose-moi d'abord trois questions : ce que je veux améliorer, le temps dont je dispose et ce qui m'a fait abandonner avant. Attends mes réponses.
+Ensuite, propose 3 à 7 habitudes. Réponds avec une habitude par ligne, sans titre, sans numéro et sans autre texte, exactement dans ce format :
+Nom ; version courte pour les jours difficiles ; effort ; rythme
+Nom et version courte : 60 caractères au maximum, avec un verbe d'action.
+Effort : petit, moyen ou grand.
+Rythme : tous les jours, en semaine, le week-end, des jours précis (lundi, jeudi) ou 3 fois par semaine.
+Exemple :
+Marcher 20 minutes ; Marcher 5 minutes ; moyen ; 3 fois par semaine`;
 
 // Un titre parle des habitudes, jamais de la foi de la personne.
 export const TITRES = [[1, "Premier pas"], [5, "Bonne foulée"], [10, "Souffle long"], [15, "Main ferme"], [20, "Route tracée"]];
