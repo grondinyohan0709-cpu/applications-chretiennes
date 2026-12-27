@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Garantie technique de confidentialité : la page ne peut communiquer qu'avec son propre site. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'none'; base-uri 'none'">
+<title>Sept Fois</title>
+<meta name="description" content="De petites habitudes, un personnage qui avance avec toi, et le droit de se relever. Gratuit, sans compte.">
+<meta name="theme-color" content="#FFFBF2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="icones/icone-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" sizes="180x180" href="icones/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Sept Fois">
+<link rel="stylesheet" href="../commun/tokens.css">
+<link rel="stylesheet" href="../commun/composants.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="page"></main>
+<nav id="onglets" class="onglets" aria-label="Navigation principale"></nav>
+<dialog id="boite"></dialog>
+<div id="message" class="message" role="status"></div>
+<noscript><p style="padding:24px">Cette application a besoin de JavaScript pour fonctionner.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

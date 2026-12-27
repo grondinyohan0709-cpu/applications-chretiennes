@@ -97,7 +97,7 @@ Lent et rare : le sujet glisse et s'éclaire en 1 seconde, la lueur change de co
 ## 10. Logo d'une nouvelle application
 
 1. Carré doré (dégradé #F3D995, #CB9A45, #A87A2E) avec une lueur derrière le sujet, sans arrondi (l'iPhone l'ajoute).
-2. Un seul sujet, tiré de l'image principale de l'application. Pour Fruit de l'Esprit : l'olivier en porcelaine ivoire. Pour Parabole : le sceau de cire rouge.
+2. Un seul sujet, tiré de l'image principale de l'application. Pour Fruit de l'Esprit : l'olivier en porcelaine ivoire. Pour Parabole : le sceau de cire rouge. Pour Sept Fois : un 7 bâti de sept pierres.
 3. Lisible à 60 px. Aucun texte.
 
 ## 11. Démarrer une nouvelle application

@@ -1,16 +1,17 @@
 """Fabrique un aperçu en une page (sans installation ni hors ligne).
-usage : python3 outils/apercu.py dossier_de_sortie [fruit-de-l-esprit | parabole]"""
+usage : python3 outils/apercu.py dossier_de_sortie [fruit-de-l-esprit | parabole | sept-fois]"""
 import re, base64, os, sys, shutil
 D = sys.argv[1]; NOM = sys.argv[2] if len(sys.argv) > 2 else 'fruit-de-l-esprit'; A = NOM + '/'; rd = lambda p: open(p, encoding='utf-8').read()
-MODULES = {'fruit-de-l-esprit': ['donnees', 'stockage'], 'parabole': ['mots', 'jeu', 'stockage']}[NOM]
+MODULES = {'fruit-de-l-esprit': ['donnees', 'stockage'], 'parabole': ['mots', 'jeu', 'stockage'], 'sept-fois': ['regles', 'donnees', 'stockage', 'personnage']}[NOM]
 RESUME = {'fruit-de-l-esprit': 'Application chrétienne en neuf étapes sur le fruit de l’Esprit (Galates 5.22-23). Un arbre porte neuf fruits qui passe de la nuit au jour, on touche un fruit pour lire un verset, une explication et une prière, choisir une action et écrire dans un carnet.',
-  'parabole': 'Jeu de déduction biblique à jouer entre amis avec un seul téléphone, de 3 à 20 joueurs. Chacun ouvre un sceau pour lire son mot secret et sa description, donne un indice, puis vote. Catégories, niveaux, packs personnels et classement.'}[NOM]
+  'parabole': 'Jeu de déduction biblique à jouer entre amis avec un seul téléphone, de 3 à 20 joueurs. Chacun ouvre un sceau pour lire son mot secret et sa description, donne un indice, puis vote. Catégories, niveaux, packs personnels et classement.',
+  'sept-fois': 'Suivi de petites habitudes : quêtes du jour et de la semaine, points, niveaux et personnage dont la tenue, le teint et les cheveux changent. Un 7 de sept pierres se construit, sans série à tenir.'}[NOM]
 css = rd('commun/tokens.css') + rd('commun/composants.css') + rd(A + 'style.css')
 css = re.sub(r'url\("(polices/[^"]+)"\)', lambda m: 'url(data:font/woff2;base64,' + base64.b64encode(open('commun/' + m[1], 'rb').read()).decode() + ')', css)
 # Chaque module devient une fonction, pour que ses noms internes ne se mélangent pas aux autres.
 imports = lambda s: re.sub(r'^import (?:\* as (\w+)|(\{.*?\})) from "\./(\w+)\.js";', lambda m: f'const {m[1] or m[2]} = M_{m[3]};', s, flags=re.M)
 def module(n):
-    s = rd(A + n + '.js'); noms = re.findall(r'^export (?:const|function|let) (\w+)', s, flags=re.M)
+    s = rd(A + n + '.js'); noms = re.findall(r'^export (?:const|(?:async )?function|let) (\w+)', s, flags=re.M)
     return f'const M_{n} = (() => {{\n' + re.sub(r'^export ', '', imports(s), flags=re.M) + '\nreturn {' + ', '.join(f'get {x}() {{ return {x}; }}' for x in noms) + '};\n})();\n'
 js = ''.join(map(module, MODULES)) + re.sub(r'^if \("serviceWorker".*$', '', imports(rd(A + 'app.js')), flags=re.M)
 h = re.sub(r'<!-- Garantie.*?-->\n<meta http-equiv.*?>\n', '', rd(A + 'index.html'), flags=re.S)

@@ -1,6 +1,6 @@
 # Applications chrétiennes
 
-Deux applications gratuites, sans compte, qui partagent le même style (`commun/` et `DESIGN_SYSTEM.md`) : **Fruit de l'Esprit** et **Parabole**.
+Trois applications gratuites, sans compte, qui partagent le même style (`commun/` et `DESIGN_SYSTEM.md`) : **Fruit de l'Esprit**, **Parabole** et **Sept Fois**.
 
 # Semence
 
@@ -10,7 +10,7 @@ Ajouter une application : copier un bloc `<li>` dans `index.html`, puis ajouter 
 
 # Icônes
 
-Les originaux sont dans `ressources/icones` (1024 px, fond jusqu'aux bords). Après en avoir remplacé un, lancer `python3 outils/icones.py` : il prépare la favicon, l'icône d'iPhone et celles du manifeste. `become-a-disciple.png` attend la création de son application.
+Les originaux sont dans `ressources/icones` (1024 px, fond jusqu'aux bords). Après en avoir remplacé un, lancer `python3 outils/icones.py` : il prépare la favicon, l'icône d'iPhone et celles du manifeste.
 
 # Parabole
 
@@ -28,6 +28,22 @@ Jeu de déduction biblique : un seul téléphone, de 3 à 20 joueurs. Inspiré d
 Règle à garder en écrivant une description : elle ne nomme jamais l'autre mot de la paire, sinon elle la trahit. Le test le vérifie.
 
 Tests : `node tests/parabole-regles.mjs` (6000 parties simulées), `node tests/parabole-mots.mjs French.xml` (références comparées à la Bible), `node tests/parabole-parcours.mjs` (navigateur, avec le serveur ci-dessous).
+
+# Sept Fois
+
+Suivi de petites habitudes, avec un personnage qui avance. Le nom vient de Proverbes 24.16 : on tombe, on se relève.
+
+| Je veux changer | Fichier |
+|---|---|
+| Une quête proposée, un titre, un décor, un teint, un verset | `sept-fois/donnees.js` |
+| Les points, les niveaux, la règle des 7 pierres | `sept-fois/regles.js`, puis lancer `node tests/sept-fois-regles.mjs` |
+| Les textes des écrans | `sept-fois/app.js` |
+| Les couleurs et les décors | `sept-fois/style.css` |
+| Le personnage | Les originaux sont dans `ressources/sept-fois`. `outils/personnage.py` les détoure et prépare les masques de peau et de cheveux |
+
+Règles à garder : les points ne baissent jamais à cause d'un jour manqué, il n'y a pas de série à tenir, et les quêtes « Avec Dieu » ne rapportent pas de points.
+
+Tests : `node tests/sept-fois-regles.mjs French.xml` et `node tests/sept-fois-parcours.mjs` (navigateur, avec le serveur ci-dessous).
 
 # Fruit de l'Esprit
 

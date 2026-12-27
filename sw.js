@@ -2,7 +2,7 @@
 // et on va chercher la nouvelle version en arrière-plan pour la prochaine ouverture.
 // Ne s'occupe que de la page Semence : chaque application a son propre fichier sw.js.
 const CACHE = "semence";
-const FICHIERS = ["./", "semence/style.css", "semence/accueil.js", "semence/sujet.webp", "semence/icone-32.png", "semence/icone-192.png", "semence/icone-512.png", "semence/apple-touch-icon.png", "manifest.webmanifest", "fruit-de-l-esprit/icones/icone-192.png", "parabole/icones/icone-192.png",
+const FICHIERS = ["./", "semence/style.css", "semence/accueil.js", "semence/sujet.webp", "semence/icone-32.png", "semence/icone-192.png", "semence/icone-512.png", "semence/apple-touch-icon.png", "manifest.webmanifest", "fruit-de-l-esprit/icones/icone-192.png", "parabole/icones/icone-192.png", "sept-fois/icones/icone-192.png",
   "commun/tokens.css", "commun/composants.css", "commun/polices/eb-garamond-latin-wght-normal.woff2", "commun/polices/eb-garamond-latin-wght-italic.woff2", "commun/polices/figtree-latin-wght-normal.woff2"];
 const ICI = new Set([...FICHIERS, "index.html"].map(f => new URL(f, self.registration.scope).pathname));
 
