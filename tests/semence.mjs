@@ -15,7 +15,10 @@ const essais = {
     }
   },
   async "hors ligne : les applications s'ouvrent même sans y être déjà allé"(ctx, p) {
-    await p.goto(U); await p.waitForFunction(async n => { const c = await caches.keys(); if (c.length < 3) return false; for (const k of c) if ((await (await caches.open(k)).keys()).length < 12) return false; return (await navigator.serviceWorker.getRegistrations()).every(r => r.active) && n; }, 1);
+    await p.goto(U);
+    // Attend vraiment la fin de la préparation : waitForFunction n'attend pas le résultat d'une fonction async.
+    const pret = () => p.evaluate(async () => { const c = await caches.keys(); if (c.length < 3) return false; for (const k of c) if ((await (await caches.open(k)).keys()).length < 12) return false; return (await navigator.serviceWorker.getRegistrations()).every(r => r.active); });
+    for (let i = 0; !(await pret()); i++) { assert(i < 60, "préparation hors ligne trop longue"); await p.waitForTimeout(250); }
     await ctx.setOffline(true); await p.goto(U); await p.waitForSelector(".applis");
     await p.waitForFunction(() => [...document.images].every(i => i.complete && i.naturalWidth > 0));
     await p.click('.applis a[href="parabole/"]'); await p.waitForSelector("text=Nouvelle partie"); await p.click(".vers-semence"); await p.click('.applis a[href="fruit-de-l-esprit/"]'); await p.waitForSelector(".arbre"); assert.equal(await p.title(), "Fruit de l’Esprit");

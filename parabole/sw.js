@@ -2,7 +2,7 @@
 // et on va chercher la nouvelle version en arrière-plan pour la prochaine ouverture.
 // Seuls les fichiers de l'application passent ici, jamais les données des joueurs.
 const CACHE = "parabole";
-const FICHIERS = ["./", "style.css", "app.js", "jeu.js", "mots.js", "stockage.js", "manifest.webmanifest", "images/sceau.webp", "images/rouleau.webp", "images/ouvert.webp", "images/epis.webp", "icones/icone-192.png", "icones/icone-512.png", "icones/apple-touch-icon.png",
+const FICHIERS = ["./", "style.css", "app.js", "jeu.js", "mots.js", "stockage.js", "manifest.webmanifest", "images/sceau.webp", "images/rouleau.webp", "images/ouvert.webp", "images/epis.webp", "icones/icone-32.png", "icones/icone-192.png", "icones/icone-512.png", "icones/apple-touch-icon.png",
   "../commun/tokens.css", "../commun/composants.css", "../commun/polices/eb-garamond-latin-wght-normal.woff2", "../commun/polices/eb-garamond-latin-wght-italic.woff2", "../commun/polices/figtree-latin-wght-normal.woff2"];
 
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: "reload" }))))); });

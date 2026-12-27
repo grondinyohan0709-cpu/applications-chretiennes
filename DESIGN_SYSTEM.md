@@ -17,7 +17,7 @@ Avant d'ajouter un élément, pose la question : « Qu'est-ce qu'il aide à comp
 | Fond blanc, or, encre chaude | `--teinte`, la couleur de la lueur en haut à droite |
 | EB Garamond et Figtree | La famille d'images |
 | Le sujet net devant, son écho géant et fondu derrière | Les sujets eux-mêmes |
-| Icône : une silhouette blanche sur fond doré | L'objet choisi |
+| Icône : un sujet en relief, ivoire de préférence, sur fond doré | L'objet choisi |
 | Les trois voix (section 4) | Le contenu |
 
 ## 3. Couleurs et supports
@@ -79,7 +79,7 @@ Les polices sont dans `commun/polices` (licence libre OFL). Aucun appel à un se
 - Chaque sujet existe en grand (vedette et écho) et en 384 px (arbre et vignettes), en WebP transparent. On ne déforme jamais, on réduit seulement le vide autour.
 - Les images officielles de Fruit de l'Esprit sont dans `ressources/` : la collection Premium, neuf fruits et un olivier assorti. `outils/images.py` les prépare pour l'application.
 - Sur une image qui sert à naviguer, chaque sujet porte son nom en texte et une zone tactile d'au moins 44 px.
-- L'icône est dessinée par `outils/icone.mjs` à partir de l'image de l'arbre.
+- Les icônes sont préparées par `outils/icones.py` à partir de `ressources/icones`.
 - Quand une image s'inspire d'un passage, on donne la référence et on précise que l'association est un choix pédagogique.
 
 ## 8. Mouvement
@@ -97,7 +97,7 @@ Lent et rare : le sujet glisse et s'éclaire en 1 seconde, la lueur change de co
 ## 10. Logo d'une nouvelle application
 
 1. Carré doré (dégradé #F3D995, #CB9A45, #A87A2E) avec une lueur derrière le sujet, sans arrondi (l'iPhone l'ajoute).
-2. Un seul sujet, tiré de l'image principale de l'application. Pour Fruit de l'Esprit : la silhouette blanche de l'olivier. Pour Parabole : le sceau de cire rouge.
+2. Un seul sujet, tiré de l'image principale de l'application. Pour Fruit de l'Esprit : l'olivier en porcelaine ivoire. Pour Parabole : le sceau de cire rouge.
 3. Lisible à 60 px. Aucun texte.
 
 ## 11. Démarrer une nouvelle application

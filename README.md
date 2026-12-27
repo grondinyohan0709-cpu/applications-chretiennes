@@ -6,7 +6,11 @@ Deux applications gratuites, sans compte, qui partagent le même style (`commun/
 
 La page `index.html` réunit toutes les applications. Elle s'installe sur l'écran d'accueil et prépare chaque application pour le mode hors ligne. Ouvertes depuis Semence, les applications affichent un bouton de retour.
 
-Ajouter une application : copier un bloc `<li>` dans `index.html`, puis ajouter son dossier dans `APPLIS`, au début de `semence/accueil.js`, et son icône dans `FICHIERS`, dans `sw.js`. Icône : `node outils/icone-semence.mjs`. Test : `node tests/semence.mjs`.
+Ajouter une application : copier un bloc `<li>` dans `index.html`, puis ajouter son dossier dans `APPLIS`, au début de `semence/accueil.js`, et son icône dans `FICHIERS`, dans `sw.js`. Icônes : voir ci-dessous. Test : `node tests/semence.mjs`.
+
+# Icônes
+
+Les originaux sont dans `ressources/icones` (1024 px, fond jusqu'aux bords). Après en avoir remplacé un, lancer `python3 outils/icones.py` : il prépare la favicon, l'icône d'iPhone et celles du manifeste. `become-a-disciple.png` attend la création de son application.
 
 # Parabole
 
@@ -19,7 +23,7 @@ Jeu de déduction biblique : un seul téléphone, de 3 à 20 joueurs. Inspiré d
 | Les textes des écrans et le prompt pour les IA | `parabole/app.js` |
 | Les couleurs | `parabole/style.css` |
 | Les images | `outils/objets-parabole.py` (rendu 3D avec Blender), puis `python3 outils/images-parabole.py` |
-| L'icône | `node outils/icone-parabole.mjs` |
+| L'icône | Voir « Icônes » |
 
 Règle à garder en écrivant une description : elle ne nomme jamais l'autre mot de la paire, sinon elle la trahit. Le test le vérifie.
 
@@ -36,7 +40,7 @@ Application gratuite, sans compte, pour découvrir et vivre les neuf qualités d
 | Un verset, une explication, une prière, une action | `fruit-de-l-esprit/donnees.js` |
 | Les textes des écrans | `fruit-de-l-esprit/app.js` |
 | L'image d'un fruit | Remplacer le PNG dans `ressources/`, puis lancer `python3 outils/images.py ressources` |
-| L'icône de l'application | Lancer `node outils/icone.mjs` |
+| L'icône de l'application | Voir « Icônes » |
 | La place d'un fruit sur l'arbre | `PLACES`, au début de `fruit-de-l-esprit/app.js` |
 | Les couleurs de l'application | `fruit-de-l-esprit/style.css` |
 | Les règles communes à la famille | `commun/` et `DESIGN_SYSTEM.md` |

@@ -2,7 +2,7 @@
 // et on va chercher la nouvelle version en arrière-plan pour la prochaine ouverture.
 // Seuls les fichiers de l'application passent ici, jamais les notes.
 const CACHE = "fruit-de-l-esprit";
-const FICHIERS = ["./", "style.css", "app.js", "donnees.js", "stockage.js", "manifest.webmanifest", "images/arbre.webp", ...["amour", "joie", "paix", "patience", "bienveillance", "bonte", "fidelite", "douceur", "maitrise"].flatMap(q => [`images/${q}.webp`, `images/${q}-petit.webp`]), "icones/icone-192.png", "icones/icone-512.png", "icones/apple-touch-icon.png",
+const FICHIERS = ["./", "style.css", "app.js", "donnees.js", "stockage.js", "manifest.webmanifest", "images/arbre.webp", ...["amour", "joie", "paix", "patience", "bienveillance", "bonte", "fidelite", "douceur", "maitrise"].flatMap(q => [`images/${q}.webp`, `images/${q}-petit.webp`]), "icones/icone-32.png", "icones/icone-192.png", "icones/icone-512.png", "icones/apple-touch-icon.png",
   "../commun/tokens.css", "../commun/composants.css", "../commun/polices/eb-garamond-latin-wght-normal.woff2", "../commun/polices/eb-garamond-latin-wght-italic.woff2", "../commun/polices/figtree-latin-wght-normal.woff2"];
 
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: "reload" }))))); });
