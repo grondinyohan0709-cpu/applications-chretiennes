@@ -25,9 +25,8 @@ const tenue = n => { const auto = TENUES.filter(t => t.niveau <= n).pop().n, v =
 const decorActuel = n => { const x = DECORS.find(k => k.id === S.d.perso.decor); return x.niveau <= n ? x.id : "matin"; };
 const personnage = (n, t = tenue(n)) => `<canvas class="perso" width="640" height="960" data-tenue="${t}" role="img" aria-label="Ton personnage, ${TENUES[t - 1].nom}"></canvas>`;
 
-// Le 7 de l'icône : sept pierres, posées de bas en haut.
-const BLOCS = ["36,74 55,74 49,89 29,89", "44,59.5 62,59.5 55.5,72.5 36.7,72.5", "51.7,45 69.5,45 63,58 44.7,58", "58.5,31.5 77,31.5 70.2,43.5 52.5,43.5", "59.5,17 77.5,17 77.5,30 59.5,30", "40.3,17 58,17 58,30 40.3,30", "21,17 38.8,17 38.8,30 21,30"];
-const sept = p => `<svg class="sept" viewBox="17 13 65 80" role="img" aria-label="${s(p.posees, "pierre posée")} sur 7"><defs><linearGradient id="or" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F5DE9F"/><stop offset=".6" stop-color="#D2A650"/><stop offset="1" stop-color="#A87A2E"/></linearGradient></defs>${BLOCS.map((b, i) => `<polygon points="${b}" class="${i < p.posees ? "posee" : ""}" style="--i:${i}"/>`).join("")}</svg>`;
+// Le 7 de l'icône : sept vraies pierres, posées de bas en haut dans un creux gravé.
+const sept = p => `<div class="sept ${p.plein ? "plein" : ""}" role="img" aria-label="${s(p.posees, "pierre posée")} sur 7"><img src="images/creux.webp" alt="" width="440" height="543">${[1, 2, 3, 4, 5, 6, 7].filter(n => n <= p.posees).map(n => `<img class="posee" src="images/pierre-${n}.webp" alt="" width="440" height="543">`).join("")}</div>`;
 
 const image = (id, c = "") => `<img class="visuel ${c}" src="images/visuels/${id}.webp" alt="" width="168" height="168" decoding="async">`;
 // La grille des 48 visuels. « nom » distingue les grilles quand il y en a plusieurs à l'écran.
@@ -58,7 +57,7 @@ ${dues.length ? `<ul class="quetes">${dues.map(q => ligne(q, jour)).join("")}</u
 ${dues.length && faites === dues.length ? `<p class="complet">Tout est fait. Tu peux t’arrêter là.</p>` : ""}
 <a class="bouton ${liste.length ? "second" : ""}" href="#quetes">${liste.length ? "Ajouter ou retirer des quêtes" : "Choisir mes quêtes"}</a>
 ${autres.length ? `<details><summary>Pas prévues ${hier ? "ce jour-là" : "aujourd’hui"} (${autres.length})</summary><ul class="quetes">${autres.map(q => ligne(q, jour)).join("")}</ul></details>` : ""}</section>
-<section class="bloc"><div class="carte pierres">${sept(p)}<div><h2>${p.plein ? "Un 7 est terminé" : "Sept fois"}</h2><p>${p.plein ? "Sept jours où tu as agi. Le prochain commence à ton prochain jour actif." : p.posees ? `${s(p.posees, "pierre")} sur 7. Chaque jour où tu agis pose une pierre.` : "Chaque jour où tu agis pose une pierre. Commence quand tu veux."}</p><p class="petit">Un jour manqué n’enlève rien.${p.finis ? ` Déjà ${p.finis} fois 7.` : ""}</p></div></div></section>
+<section class="bloc"><div class="carte pierres">${sept(p)}<div><h2>${p.plein ? "Un 7 est terminé" : "Sept fois"}</h2><p>${p.plein ? "Sept jours où tu as agi. Prends un instant pour dire merci." : p.posees ? `${s(p.posees, "pierre")} sur 7. Chaque jour où tu agis pose une pierre.` : "Chaque jour où tu agis pose une pierre. Commence quand tu veux."}</p><p class="petit">Un jour manqué n’enlève rien.${p.finis ? ` Déjà ${p.finis} fois 7.` : ""}</p></div></div></section>
 <section class="bloc pile"><p class="voix">Texte biblique</p>${parole(DU_JOUR[R.jourSemaine(auj)])}</section>
 ${S.d.installationVue || installee() ? "" : `<div class="bloc">${installation()}<button class="lien" data-faire="masquer">Ne plus afficher</button></div>`}`;
 }
@@ -272,7 +271,7 @@ page.addEventListener("change", e => {
     afficher(true); scrollBy(0, lieuIdee().parentElement.getBoundingClientRect().top - haut); lieuIdee().focus({ preventScroll: true }); // la page ne saute pas
   }
 });
-addEventListener("hashchange", () => { if (boite.open) boite.close(); hier = false; afficher(); });
+addEventListener("hashchange", () => { message.classList.remove("visible", "action"); if (boite.open) boite.close(); hier = false; afficher(); });
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); invitation = e; });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && jourAffiche !== aujourdhui() && !boite.open) afficher(true); });
 S.surAutreOnglet(() => { if (!boite.open) afficher(true); });

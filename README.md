@@ -43,6 +43,7 @@ Suivi de petites habitudes, avec un personnage qui avance. Le nom vient de Prove
 | Les groupes prêts (Matin, Soir, etc.) et la consigne pour une IA | `GROUPES` et `CONSIGNE`, dans `sept-fois/donnees.js` |
 | Le visuel choisi pour un mot (« courir » donne le chronomètre) | `MOTS`, dans `sept-fois/visuels.js` |
 | Un dessin de visuel | Remplacer le PNG dans `ressources/sept-fois/visuels` en gardant son nom, puis lancer `python3 outils/visuels.py` |
+| Les sept pierres du 7 | Découpées dans `ressources/icones/sept-fois.png` par `outils/pierres.py` |
 | La lecture d'une liste collée | `sept-fois/liste.js` |
 | Le personnage | Les originaux sont dans `ressources/sept-fois`. `outils/personnage.py` les détoure et prépare les masques de peau et de cheveux |
 

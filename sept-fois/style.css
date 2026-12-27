@@ -41,9 +41,11 @@ summary { min-height: 48px; display: flex; align-items: center; font-weight: 600
 .pile > .quetes, .pile > .idees, .pile > .bilan, .pile > .lot, .pile.installation > ol { margin-top: var(--e4); } .installation + .lien { margin-top: var(--e3); } .pile > .parole { margin-top: var(--e2); } details .quetes { margin-top: var(--e2); }
 
 /* Le 7 */
-.pierres { display: flex; align-items: center; gap: var(--e5); } .pierres p { margin-top: var(--e2); } .sept { flex: none; width: 92px; overflow: visible; }
-.sept polygon { fill: #FBF3DF; stroke: #DDC48F; stroke-width: 1; stroke-linejoin: round; } .sept .posee { fill: url(#or); stroke: #A87A2E; stroke-width: .8; filter: drop-shadow(0 1.5px 1.5px rgb(90 60 14 / .35)); }
-.sept .neuve { transform-box: fill-box; transform-origin: center; animation: pose .7s var(--courbe); } @keyframes pose { from { transform: translateY(-16px) scale(1.15); opacity: 0; } }
+.pierres { display: flex; align-items: center; gap: var(--e5); padding: var(--e5) var(--e5) var(--e5) 20px; border: 0; background: radial-gradient(circle at 88% 6%, #FBE6A6, transparent 46%), linear-gradient(150deg, #F2D589, #DDB25C 55%, #C4933F); box-shadow: 0 16px 36px rgb(122 90 30 / .24); color: #3A2A0C; }
+.pierres > div:last-child { flex: 1; min-width: 0; } .pierres h2, .pierres p { color: #35260A; } .pierres p { margin-top: var(--e2); }
+.sept { position: relative; flex: none; width: clamp(112px, 36vw, 156px); } .sept img { display: block; width: 100%; height: auto; } .sept .posee { position: absolute; inset: 0; filter: drop-shadow(0 3px 3px rgb(70 42 4 / .42)); }
+.sept .neuve { animation: pose .75s var(--courbe) both; } @keyframes pose { from { transform: translateY(-34px) scale(1.06); opacity: 0; } 60% { opacity: 1; } }
+.sept.plein::before { content: ""; position: absolute; inset: -14%; background: radial-gradient(closest-side, rgb(255 250 226 / .85), transparent); }
 
 /* Premier choix */
 .idees { margin: 0; padding: 0; border: 0; display: grid; gap: var(--e2); } .idees label > span { flex: 1; min-width: 0; } .idees i { flex: none; }
@@ -82,4 +84,4 @@ fieldset { margin: 0; padding: 0; border: 0; } legend, .case span { padding: 0; 
 .installation ol { margin: 0; padding-left: 1.3em; }
 .debut { padding: var(--e5); box-shadow: none; } .debut h3 { font: 500 var(--t-titre-2)/1.15 var(--serif); color: var(--encre); }
 .message.action { display: flex; align-items: center; gap: var(--e3); padding: 2px var(--e2) 2px var(--e4); pointer-events: auto; } .message button { flex: none; min-height: 46px; padding: 0 var(--e2); border: 0; background: none; color: #F0C766; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } .installation li + li { margin-top: var(--e2); }
-@media (max-width: 350px) { .etat h1 { font-size: 1.55rem; } main > .scene .perso { margin-right: -34px; } .pierres { gap: var(--e4); } .mois { gap: 3px; } .mois button { min-height: 0; } }
+@media (max-width: 350px) { .etat h1 { font-size: 1.55rem; } main > .scene .perso { margin-right: -34px; } .pierres { gap: var(--e4); padding: var(--e4); } .mois { gap: 3px; } .mois button { min-height: 0; } }
