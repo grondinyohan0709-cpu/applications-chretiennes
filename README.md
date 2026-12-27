@@ -22,7 +22,7 @@ Jeu de déduction biblique : un seul téléphone, de 3 à 20 joueurs. Inspiré d
 | Les règles et les points | `parabole/jeu.js` |
 | Les textes des écrans et le prompt pour les IA | `parabole/app.js` |
 | Les couleurs | `parabole/style.css` |
-| Les images | `outils/objets-parabole.py` (rendu 3D avec Blender), puis `python3 outils/images-parabole.py` |
+| Les images | Remplacer le PNG dans `ressources/parabole/`, puis lancer `python3 outils/images-parabole.py` |
 | L'icône | Voir « Icônes » |
 
 Règle à garder en écrivant une description : elle ne nomme jamais l'autre mot de la paire, sinon elle la trahit. Le test le vérifie.
