@@ -1,0 +1,15 @@
+/* Semence : la page qui réunit toutes les applications. Du blanc, de l'or, une seule image. */
+body { background: linear-gradient(var(--lait), var(--blanc) 900px) no-repeat; }
+main { width: 100%; max-width: var(--colonne); margin: auto; padding: env(safe-area-inset-top) max(24px, env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
+.affiche { position: relative; left: 50%; width: 100vw; max-width: 44rem; transform: translateX(-50%); height: calc(clamp(210px, 36dvh, 310px) + env(safe-area-inset-top)); margin-top: calc(-1 * env(safe-area-inset-top)); padding: calc(26px + env(safe-area-inset-top)) 0 26px; border-radius: 0 0 34px 34px; text-align: center; background: radial-gradient(circle at 50% 44%, rgb(255 246 214 / .85), transparent 62%), linear-gradient(150deg, #F3D995, #CB9A45 60%, #A87A2E); box-shadow: 0 18px 44px rgb(122 90 30 / .2); }
+.affiche img { height: 100%; width: auto; filter: brightness(1.07) drop-shadow(0 10px 10px rgb(70 40 6 / .5)); }
+header { margin-top: var(--e5); text-align: center; }
+h1 { font-size: clamp(2.3rem, 11vw, 3rem); font-weight: 600; letter-spacing: .035em; text-transform: uppercase; }
+header p { margin-top: var(--e2); color: var(--c-doux); }
+.applis { list-style: none; display: grid; gap: var(--e3); margin: var(--e6) 0; padding: 0; }
+.applis a { display: flex; align-items: center; gap: var(--e4); padding: var(--e4); text-decoration: none; color: var(--c-doux); line-height: 1.4; }
+.applis img { flex: none; width: 72px; height: 72px; border-radius: 16px; box-shadow: 0 6px 14px rgb(90 60 14 / .28); }
+.applis b { display: block; margin-bottom: 2px; font: 600 1.45rem/1.15 var(--serif); color: var(--c-titre); }
+#installation { margin-bottom: var(--e6); }
+summary { min-height: 48px; display: flex; align-items: center; font-weight: 600; color: var(--c-titre); cursor: pointer; text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 5px; }
+ol { margin: 0 0 var(--e3); padding-left: 1.3em; } li + li { margin-top: var(--e2); } .applis li + li { margin-top: 0; }

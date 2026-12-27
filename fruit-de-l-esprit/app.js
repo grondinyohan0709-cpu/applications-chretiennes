@@ -46,6 +46,9 @@ function installation() {
   return `<section class="carte pile installation"><h2>Garde l’application à portée de main</h2>${comment}<p class="petit">Installe-la avant d’écrire : sur iPhone, les notes prises dans Safari ne passent pas toutes seules dans l’application installée.</p></section>`;
 }
 
+// Bouton de retour, seulement si l'on vient de la page Semence (voir semence/accueil.js)
+const retourSemence = () => { try { return sessionStorage.getItem("semence") ? `<a class="vers-semence" href="../">${I.retour}Semence</a>` : ""; } catch { return ""; } };
+
 /* ---------- Pages ---------- */
 
 function accueil() {
@@ -55,7 +58,7 @@ function accueil() {
   const finis = QUALITES.filter(q => S.etape(q.id).fini).map(q => q.id), neufs = dejaVus ? finis.filter(x => !dejaVus.includes(x)) : [], anciens = finis.filter(x => !neufs.includes(x));
   dejaVus = finis;
   const debut = suite ? QUALITES.indexOf(suite) : 0;
-  return `<div class="salon"><section class="scene" aria-labelledby="titre"><div class="ciel" aria-hidden="true"></div>
+  return `${retourSemence()}<div class="salon"><section class="scene" aria-labelledby="titre"><div class="ciel" aria-hidden="true"></div>
 <div class="arbre"><img class="tronc ombre" src="images/arbre.webp" alt="" width="1122" height="1402">${anciens.length ? eclaire(anciens) : ""}${neufs.length ? eclaire(neufs, "neuf") : ""}${QUALITES.map((q, i) => `<a class="fruit ${etat(q)}" href="#${q.id}" style="left:${PLACES[i][0]}%;top:${PLACES[i][1]}%;--i:${i}" aria-label="${q.nom}, ${ETATS[etat(q)]}"><img src="images/${q.id}-petit.webp" alt="" width="384" height="384">${q === suite ? `<span class="appel" aria-hidden="true">${e.encours ? "Reprendre" : "Commencer"}</span>` : ""}</a>`).join("")}</div></section>
 <div class="bloc legende"><h1 id="titre" tabindex="-1">Le fruit de l’Esprit</h1><p>${tout ? "L’arbre est en pleine lumière. Reviens à chaque fruit quand tu veux." : finis.length ? "La lumière gagne à chaque étape. Touche un fruit pour continuer." : "Neuf qualités, un seul fruit. Touche un fruit, et la lumière commencera à se lever."}</p></div>
 ${vignettes([0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => QUALITES[(debut + n) % 9]), "Les neuf qualités", suite && { id: suite.id, mot: e.encours ? "Reprendre" : "Commencer" })}

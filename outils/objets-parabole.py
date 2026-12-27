@@ -67,7 +67,7 @@ if nom=='ouvert':
     h=1.45; bas=[(-h+y-.0,z+.2) for y,z in spirale(.07,.2,3.2,-math.pi/2-2*math.pi*3.2,1)]; haut=[(h-y,z) for y,z in [(p[0]+h,p[1]) for p in bas]][::-1]
     plat=[(y,.0+.02*math.cos(y*2)) for y in np.linspace(-h,h,200)][1:-1]; feuille(bas+plat+haut,1.02,PARCH,130,.05,ondule=.04)
     cadre=3.75; tilt=(-6,3)
-if nom=='epis':
+if nom in ('epis','epi'):
     def epi(x,ang,haut,m,mt,z=0):
         d=Vector((math.sin(ang),math.cos(ang),0)); base=Vector((x*.25,-1.35,z)); som=base+d*haut; pts=[base+d*haut*u*1.0+Vector((math.sin(ang)*.22*u*u,-.05*abs(math.sin(ang))*u*u,0)) for u in np.linspace(0,1,40)]; tube(pts,.026,mt,.016)
         U,W=22,14; gv=[]
@@ -80,9 +80,29 @@ if nom=='epis':
                 o=objet(gv,grille(U,W,True),m); e=.92+.12*R.random(); w=1-.035*k; o.scale=(e*w,e*w,e*w); pos=p0+dr*(-.06+.088*k+(.045 if q==0 else 0))+lat*(.066*q)+Vector((0,0,.06 if q==0 else 0)); o.location=pos
                 an=math.atan2(-dr.x,dr.y)-q*.42+R.uniform(-.05,.05); o.rotation_euler=(R.uniform(-.1,.12)-(.25 if q==0 else 0)*-1,0,an)
                 tip=pos+Vector((-math.sin(an),math.cos(an),.05))*.25*w; fi=Vector((-math.sin(an)*.6+dr.x,math.cos(an)*.6+dr.y,.1)).normalized(); tube([tip+fi*(.46*u)+dr*.08*u*u for u in np.linspace(0,1,8)],.0075,mt,.002)
-    for i,a in enumerate((-.52,-.26,.26,.52)): epi((-2,-1,1,2)[i]*.12,a,1.15-.1*abs(a),OR,OR,-.12+.05*(i%2))
-    epi(0,0,1.32,IVOIRE,IVOIRE,.12)
-    tube([(.13*math.cos(t),-1.0+.02*math.sin(t*2),.05+.13*math.sin(t)) for t in np.linspace(0,2*math.pi,40)],.05,CIRE,cyc=True); cadre=3.5; tilt=(-8,6); cible=(0,.12,0)
+    if nom=='epis':
+     for i,a in enumerate((-.52,-.26,.26,.52)): epi((-2,-1,1,2)[i]*.12,a,1.15-.1*abs(a),OR,OR,-.12+.05*(i%2))
+    epi(0,0,1.32 if nom=='epis' else .62,IVOIRE,IVOIRE,.12)
+    if nom=='epis': tube([(.13*math.cos(t),-1.0+.02*math.sin(t*2),.05+.13*math.sin(t)) for t in np.linspace(0,2*math.pi,40)],.05,CIRE,cyc=True); cadre=3.5; tilt=(-8,6); cible=(0,.12,0)
+def limbe(base,ang,L,l,m,creux=.5,leve=.25): # une feuille : base, angle, longueur, largeur
+    U,W=60,31; V=[]; d=Vector((math.sin(ang),math.cos(ang),0)); n=Vector((d.y,-d.x,0))
+    for j in range(U):
+        t=j/(U-1); w=l*math.sin(math.pi*min(1,t**.82))**.9*(1-.12*t)+.004; b=ang*.55*t*t; q=base+(d*math.cos(b)+n*math.sin(b))*L*t
+        for i in range(W): u=2*i/(W-1)-1; V.append(q+n*u*w+Vector((0,0,leve*math.sin(math.pi*t*.9)+creux*w*u*u-.035*math.exp(-(u/.07)**2)*(1-t)-.012*math.cos(9*(t*3-abs(u)))*abs(u)*(1-abs(u)))))
+    return objet(V,grille(U,W),m,.035,1)
+def graine(k,m,sillon=.0):
+    U,W=90,120; V=[]
+    for j in range(U):
+        t=j/(U-1); r=math.sin(math.pi*t)**.62*(1-.34*t)
+        for i in range(W): a=2*math.pi*i/W; f=1-sillon*math.exp(-((a-math.pi/2)/.10)**2)*math.sin(math.pi*t); V.append((.78*r*math.cos(a)*k,(-1+2*t)*k,.42*r*math.sin(a)*f*k))
+    return objet(V,grille(U,W,True),m)
+if nom=='pousse':
+    g=graine(.5,IVOIRE,.28); g.rotation_euler=(0,0,math.radians(68)); g.location=(-.02,-1.02,.08)
+    tige=[Vector((.13*math.sin(u*2.6)-.02,-.92+1.12*u,.12+.1*math.sin(u*3))) for u in np.linspace(0,1,50)]; tube(tige,.075,IVOIRE,.052); h=tige[-1]
+    limbe(h-Vector((0,.03,0)),-.82,1.22,.36,IVOIRE); limbe(h-Vector((0,.03,0)),.72,1.42,.41,IVOIRE); cadre=3.1; tilt=(-6,6); cible=(.05,-.13,0)
+if nom=='grain': graine(1.15,IVOIRE); cadre=2.75; tilt=(-4,6)
+if nom=='epi':
+    limbe(Vector((0,-1.28,.1)),-.8,.95,.17,IVOIRE,leve=.12); limbe(Vector((0,-1.12,.1)),.75,1.0,.18,IVOIRE,leve=.12); cadre=2.5; tilt=(-6,6); cible=(0,-.3,0)
 if nom=='lampe':
     def rev(prof,m,sx=1,sub=1):
         V=[(r*math.cos(a)*sx,z,r*math.sin(a)) for r,z in prof for a in np.linspace(0,2*math.pi,72,endpoint=False)]; return objet(V,grille(len(prof),72,True),m,0,sub)

@@ -21,10 +21,13 @@ const bouton = (faire, texte, classe = "", plus = "") => `<button class="bouton 
 const lien = (faire, texte, plus = "") => `<button class="lien" data-faire="${faire}" ${plus}>${texte}</button>`;
 const compo = (n, r) => [nb(n - r.intrus - r.sansmot, "civil"), r.intrus && `${r.intrus} intrus`, r.sansmot && `${r.sansmot} sans-mot`].filter(Boolean).join(", ");
 
+// Bouton de retour, seulement si l'on vient de la page Semence (voir semence/accueil.js)
+const retourSemence = () => { try { return sessionStorage.getItem("semence") ? `<a class="vers-semence" href="../">${I.retour}Semence</a>` : ""; } catch { return ""; } };
+
 /* ---------- Pages ---------- */
 const enCours = () => S.d.partie && S.d.partie.phase !== "fin";
 const pages = {
-  accueil: () => `<div class="affiche" aria-hidden="true"><img class="echo" src="images/rouleau.webp" alt=""><img class="net" src="images/rouleau.webp" alt=""></div>
+  accueil: () => `${retourSemence()}<div class="affiche" aria-hidden="true"><img class="echo" src="images/rouleau.webp" alt=""><img class="net" src="images/rouleau.webp" alt=""></div>
 <header class="bloc accueil"><h1 tabindex="-1">Parabole</h1><p class="intro">Chacun reçoit un mot de la Bible. L’un de vous n’a pas tout à fait le même.</p>
 ${enCours() ? `<a class="bouton" href="#jeu">Reprendre la partie</a><a class="bouton second" href="#partie">Nouvelle partie</a>` : `<a class="bouton" href="#partie">Nouvelle partie</a>`}</header>
 <nav class="bloc vignettes" aria-label="Autres pages"><a class="vignette" href="#mots"><img src="images/ouvert.webp" alt=""><span>Les mots<small>${nb(S.nombreActif(), "paire")}</small></span></a><a class="vignette" href="#classement"><img src="images/epis.webp" alt=""><span>Classement<small>${Object.keys(S.d.scores).length ? nb(Object.keys(S.d.scores).length, "joueur") : "à écrire"}</small></span></a></nav>

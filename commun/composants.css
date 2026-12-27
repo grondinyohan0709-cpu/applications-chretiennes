@@ -46,6 +46,9 @@ a { color: var(--c-titre); text-underline-offset: 3px; }
 .champ:focus { outline: none; border-color: var(--or); box-shadow: 0 0 0 3px rgb(197 164 109 / .28); }
 .champ::placeholder { color: #6B6456; }
 
+/* Retour vers Semence, la page qui réunit les applications. Affiché seulement si l'on en vient. */
+.vers-semence { position: absolute; z-index: 4; top: calc(10px + env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 var(--e4) 0 var(--e2); border: 1px solid var(--c-trait); border-radius: 22px; background: rgb(255 253 247 / .92); color: var(--or-texte); font-size: var(--t-petit); font-weight: 600; text-decoration: none; }
+
 /* Navigation basse */
 .onglets { position: fixed; inset: auto 0 0; z-index: 5; display: flex; justify-content: center; padding: 0 var(--e4) env(safe-area-inset-bottom); background: var(--blanc); border-top: 1px solid var(--c-trait); }
 .onglets a { flex: 0 1 11rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 60px; font-size: .8125rem; font-weight: 500; color: #6B6456; text-decoration: none; }

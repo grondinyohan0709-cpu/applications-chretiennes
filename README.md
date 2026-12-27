@@ -1,6 +1,12 @@
 # Applications chrétiennes
 
-Deux applications gratuites, sans compte, qui partagent le même style (`commun/` et `DESIGN_SYSTEM.md`) : **Fruit de l'Esprit** et **Parabole**. La page `index.html` mène aux deux.
+Deux applications gratuites, sans compte, qui partagent le même style (`commun/` et `DESIGN_SYSTEM.md`) : **Fruit de l'Esprit** et **Parabole**.
+
+# Semence
+
+La page `index.html` réunit toutes les applications. Elle s'installe sur l'écran d'accueil et prépare chaque application pour le mode hors ligne. Ouvertes depuis Semence, les applications affichent un bouton de retour.
+
+Ajouter une application : copier un bloc `<li>` dans `index.html`, puis ajouter son dossier dans `APPLIS`, au début de `semence/accueil.js`, et son icône dans `FICHIERS`, dans `sw.js`. Icône : `node outils/icone-semence.mjs`. Test : `node tests/semence.mjs`.
 
 # Parabole
 
