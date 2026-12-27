@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 R = Path(__file__).resolve().parent.parent
-DOSSIERS = {"semence": "semence", "fruit-de-l-esprit": "fruit-de-l-esprit/icones", "parabole": "parabole/icones"}
+DOSSIERS = {"semence": "semence", "fruit-de-l-esprit": "fruit-de-l-esprit/icones", "parabole": "parabole/icones", "sept-fois": "sept-fois/icones"}
 for nom, dossier in DOSSIERS.items():
     original = Image.open(R / f"ressources/icones/{nom}.png").convert("RGB")
     for fichier, t in (("icone-512", 512), ("icone-192", 192), ("apple-touch-icon", 180), ("icone-32", 32)):

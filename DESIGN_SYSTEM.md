@@ -77,6 +77,7 @@ Les polices sont dans `commun/polices` (licence libre OFL). Aucun appel à un se
 - Réalistes, détourées, sans texte ni décor. Jamais de photo de banque d'images avec des mains ou des visages.
 - **Même lumière de studio partout** : grande source chaude en haut à droite, liseré doré à gauche, ombre douce.
 - Chaque sujet existe en grand (vedette et écho) et en 384 px (arbre et vignettes), en WebP transparent. On ne déforme jamais, on réduit seulement le vide autour.
+- **Les 48 visuels de Sept Fois** (`sept-fois/images/visuels`) remplacent les emojis : bronze doré, touches d'ivoire, une couleur au plus. 48 px sur une quête, 44 px dans la grille. Toujours accompagnés d'un nom écrit.
 - Les images officielles de Fruit de l'Esprit sont dans `ressources/` : la collection Premium, neuf fruits et un olivier assorti. `outils/images.py` les prépare pour l'application.
 - Sur une image qui sert à naviguer, chaque sujet porte son nom en texte et une zone tactile d'au moins 44 px.
 - Les icônes sont préparées par `outils/icones.py` à partir de `ressources/icones`.
@@ -97,7 +98,7 @@ Lent et rare : le sujet glisse et s'éclaire en 1 seconde, la lueur change de co
 ## 10. Logo d'une nouvelle application
 
 1. Carré doré (dégradé #F3D995, #CB9A45, #A87A2E) avec une lueur derrière le sujet, sans arrondi (l'iPhone l'ajoute).
-2. Un seul sujet, tiré de l'image principale de l'application. Pour Fruit de l'Esprit : l'olivier en porcelaine ivoire. Pour Parabole : le sceau de cire rouge.
+2. Un seul sujet, tiré de l'image principale de l'application. Pour Fruit de l'Esprit : l'olivier en porcelaine ivoire. Pour Parabole : le sceau de cire rouge. Pour Sept Fois : un 7 bâti de sept pierres.
 3. Lisible à 60 px. Aucun texte.
 
 ## 11. Démarrer une nouvelle application
