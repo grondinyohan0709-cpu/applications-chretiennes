@@ -12,7 +12,7 @@ import { VISUELS, visuel, simple } from "./visuels.js";
 import { lireListe, MAX_LISTE } from "./liste.js";
 import { peindre } from "./personnage.js";
 import { carillon, sonner } from "./son.js";
-import { interrupteur, toucher } from "./tact.js";
+import { possible, toucher } from "./tact.js";
 
 const page = document.getElementById("page"), onglets = document.getElementById("onglets"), boite = document.getElementById("boite"), message = document.getElementById("message");
 const sur = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), typo = h => h.replace(/ ([;:?!»])/g, "\u202f$1").replace(/« /g, "«\u202f");
@@ -98,7 +98,7 @@ ${L.length ? `<ul class="branches">${L.map(([h, n]) => branche(h, n)).join("")}<
   const n = f.elements.nom.value.trim(); if (n && n !== origine) d.domaines[id] = n; else delete d.domaines[id]; afficher(true); garder() && dire("Nom enregistré."); page.querySelector(`.dom-${id}`)?.focus({ preventScroll: true });
 }
 async function reglages() {
-  const p = ouvrir(`<form method="dialog" class="pile"><h2>Réglages</h2><div class="reglages">${[["sons", "Sons", "Le bruit de la pierre"], ["vibrations", "Vibrations", "Si ton téléphone le permet"], ["rayonnement", "Rayonnement", "Une lumière après une pratique spirituelle"], ["mouvementReduit", "Moins d’animations", "Les pierres se posent sans mouvement"]].map(([k, t, u]) => `<label><span><b>${t}</b><small>${u}</small></span><input type="checkbox" name="${k}" ${d.reglages[k] ? "checked" : ""}><i></i></label>`).join("")}</div><a class="lien" href="#donnees">Mes données et leur copie</a><button class="bouton" value="oui">Terminé</button></form>`);
+  const p = ouvrir(`<form method="dialog" class="pile"><h2>Réglages</h2><div class="reglages">${[["sons", "Sons", "Le bruit de la pierre"], ...(possible() ? [["vibrations", "Vibrations", "Un petit choc quand la pierre se pose"]] : []), ["rayonnement", "Rayonnement", "Une lumière après une pratique spirituelle"], ["mouvementReduit", "Moins d’animations", "Les pierres se posent sans mouvement"]].map(([k, t, u]) => `<label><span><b>${t}</b><small>${u}</small></span><input type="checkbox" name="${k}" ${d.reglages[k] ? "checked" : ""}><i></i></label>`).join("")}</div><a class="lien" href="#donnees">Mes données et leur copie</a><button class="bouton" value="oui">Terminé</button></form>`);
   boite.querySelector("form").addEventListener("change", e => { d.reglages[e.target.name] = e.target.checked; S.garder(stock, d); if (e.target.name === "sons" && e.target.checked) sonner(false, 0); });
   await p; afficher(true); garder(); page.querySelector('[data-faire="reglages"]')?.focus({ preventScroll: true });
 }
@@ -301,7 +301,7 @@ function carte(h, jour) {
   const rang = e.cycles.length; // le compteur repart, le cycle reste : on le montre
   const detail = [e.plein ? `${ordinal(rang)} cycle terminé, gardé pour toujours` : rang ? `${ordinal(rang + 1)} cycle` : "", f?.type === "courte" ? "Version courte, même pierre" : "", h.mode === "remplacer" && h.alternative && !f ? `À la place : ${sur(h.alternative)}` : "", sem ? `${R.foisCetteSemaine(d.faits, h.id, jour)} sur ${h.rythme.fois} cette semaine` : ""].filter(Boolean).join(". ");
   return `<li class="hab ${f ? "faite" : ""} ${neuve === h.id ? "choc" : ""} ${neuve === h.id && e.plein ? "fete" : ""}" data-hab="${h.id}">${neuve === h.id && e.plein ? `<em class="alleluia" aria-hidden="true">Alléluia !</em>` : ""}${medaillon(h)}<div class="corps"><div class="ligne"><button class="nom" data-faire="fiche" data-id="${h.id}"><span>${sur(h.nom)}⁠${I.suite}</span></button><b class="compte" aria-hidden="true">${e.n}/7</b></div>${rangee(e, neuve === h.id)}${detail ? `<small>${detail}</small>` : ""}</div>
-<button class="valider" data-faire="valider" data-id="${h.id}" aria-pressed="${!!f}" aria-label="${sur(h.nom)}, ${hier ? "fait hier" : "fait aujourd’hui"}"><i>${I.fait}</i></button>${d.reglages.vibrations ? interrupteur() : ""}${!f && h.courte ? `<button class="courte" data-faire="courte" data-id="${h.id}"><span>Ou juste : ${sur(h.courte)}</span></button>` : ""}</li>`;
+<button class="valider" data-faire="valider" data-id="${h.id}" aria-pressed="${!!f}" aria-label="${sur(h.nom)}, ${hier ? "fait hier" : "fait aujourd’hui"}"><i>${I.fait}</i></button>${!f && h.courte ? `<button class="courte" data-faire="courte" data-id="${h.id}"><span>Ou juste : ${sur(h.courte)}</span></button>` : ""}</li>`;
 }
 const retourSemence = () => { try { return sessionStorage.getItem("semence") ? `<a class="semence" href="../">${I.retour}Semence</a>` : ""; } catch { return ""; } };
 const devise = t => `<p class="devise"><span>${t}</span></p>`;
@@ -559,7 +559,6 @@ function suivreFleche(b, haut) { const cote = b.classList.contains("apres"); aff
 function choisir(quoi, id) { afficher(true); garder(); page.querySelector(`[data-faire="${quoi}"][data-id="${id}"]`)?.focus({ preventScroll: true }); }
 page.addEventListener("click", e => { const b = e.target.closest("[data-faire]"); if (b) faire[b.dataset.faire](b.dataset.id, b); });
 page.addEventListener("change", e => {
-  if (e.target.closest(".tact")) { const b = e.target.closest("[data-hab]").querySelector(".valider"); return void setTimeout(() => b.click()); } // après le choc : la carte se redessine
   if (["teint", "cheveux"].includes(e.target.name)) { d.perso[e.target.name] = e.target.value; placerHeros(); peindreOrigine(); return void garder(); }
   if (e.target.name === "arbre") { suivi.domaine = e.target.value; afficher(true); return void page.querySelector('[name="arbre"]').focus({ preventScroll: true }); }
   if (e.target.name !== "idee") return; const { value, checked } = e.target, q = IDEES[value], ici = () => page.querySelector(`[name="idee"][value="${value}"]`), haut = ici().parentElement.getBoundingClientRect().top;
