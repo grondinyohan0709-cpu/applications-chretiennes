@@ -49,6 +49,8 @@ Suivi de petites habitudes, avec un personnage qui avance. Le nom vient de Prove
 
 Règles à garder : les points ne baissent jamais à cause d'un jour manqué, il n'y a pas de série à tenir, et les quêtes « Avec Dieu » ne rapportent pas de points.
 
+**Sept Fois 2 (en chantier, pas relié aux écrans)** : `sept-fois/cycles.js` (une pierre par habitude et par jour, sept pierres = un cycle), `sept-fois/migration.js` (passage des données de la version 1), `sept-fois/stockage-v2.js` (clé `sept-fois:v2`, copie de la version 1, copie de sécurité). Tant qu'ils ne sont pas reliés, ils ne sont pas dans `FICHIERS` de `sept-fois/sw.js` : les y ajouter en même temps que les écrans. Tests : `node tests/sept-fois-v2.mjs --bilan` et `node tests/sept-fois-v2-navigateur.mjs` (navigateur).
+
 Tests : `node tests/sept-fois-regles.mjs French.xml` et `node tests/sept-fois-parcours.mjs` (navigateur, avec le serveur ci-dessous).
 
 # Fruit de l'Esprit
