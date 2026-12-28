@@ -23,7 +23,7 @@ export const rythmeSur = r => {
   if (r.genre === "semaine") return { genre: "semaine", fois: entier(r.fois, 1, 6, 1) };
   const jours = [0, 1, 2, 3, 4, 5, 6].filter(j => liste(r.jours).includes(j)); return { genre: "jours", jours: jours.length ? jours : [0, 1, 2, 3, 4, 5, 6] };
 };
-export const REGLAGES = { sons: false, vibrations: true, rayonnement: true, mouvementReduit: false };
+export const REGLAGES = { sons: true, vibrations: true, rayonnement: true, mouvementReduit: false };
 export const vide = () => ({ version: 2, migration: null, domaines: {}, habitudes: [], faits: {}, ancien: null, droits: { tenues: [1], decors: ["matin"], titres: [] }, recompenses: [], distinctions: [], reflexions: [], perso: { teint: "hale", cheveux: "brun", decor: "matin", tenue: 0 }, reglages: { ...REGLAGES }, retourVu: "", installationVue: false });
 
 export class DonneesInvalides extends Error {}

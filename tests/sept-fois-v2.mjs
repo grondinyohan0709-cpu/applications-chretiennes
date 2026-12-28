@@ -99,7 +99,7 @@ const essais = {
   },
   "copie de sécurité : version 1 et version 2, aller et retour"() {
     const v1 = JSON.stringify({ application: "sept-fois", ...exemple() }), i1 = S.preparerImport(v1); assert.equal(i1.version, 1); assert.deepEqual(i1.donnees, M.migrer(exemple()).donnees);
-    const d = i1.donnees; S.poser(d, "lit", jour(60), "courte", midi(jour(60))); d.reflexions.push({ id: "x1", texte: "Écouter vraiment", fait: "priere.2026-11-02", action: null }); d.distinctions.push({ id: "premier-pas", jour: jour(0), preuves: ["marche.c1"] }); d.domaines.quotidien = "Maison"; d.reglages.sons = true;
+    const d = i1.donnees; S.poser(d, "lit", jour(60), "courte", midi(jour(60))); d.reflexions.push({ id: "x1", texte: "Écouter vraiment", fait: "priere.2026-11-02", action: null }); d.distinctions.push({ id: "premier-pas", jour: jour(0), preuves: ["marche.c1"] }); d.domaines.quotidien = "Maison"; d.reglages.sons = false;
     const i2 = S.preparerImport(S.exporter(d)); assert.equal(i2.version, 2); assert.deepEqual(i2.donnees, d);
     for (const mauvais of ["{", "null", "[]", "{}", '{"application":"parabole"}', '{"application":"sept-fois"}', '{"application":"sept-fois-2","version":2,"habitudes":[],"faits":{"2026-01-01":{"a":{}}}}', '{"application":"sept-fois-2","version":9}', " ".repeat(S.TAILLE_MAX + 1)]) assert.throws(() => S.preparerImport(mauvais), M.DonneesInvalides);
   },

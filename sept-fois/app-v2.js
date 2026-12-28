@@ -1,5 +1,5 @@
 // Sept Fois 2, écran Aujourd'hui et gestion des habitudes. En chantier : ouvert par v2.html, la version 1 reste dans app.js.
-import { IDEES, GROUPES, VERSETS, DU_JOUR } from "./donnees.js";
+import { IDEES, GROUPES, DU_JOUR, TENUES, TEINTS, CHEVEUX } from "./donnees.js";
 import { SOUS_TITRE, EXEMPLES, OBSTACLES, CONSIGNE_V2, domainePropose } from "./donnees-v2.js";
 import * as R from "./regles.js";
 import * as C from "./cycles.js";
@@ -7,6 +7,8 @@ import * as S from "./stockage-v2.js";
 import { vide } from "./migration.js";
 import { VISUELS, visuel, simple } from "./visuels.js";
 import { lireListe, MAX_LISTE } from "./liste.js";
+import { peindre } from "./personnage.js";
+import { sonner } from "./son.js";
 
 const page = document.getElementById("page"), onglets = document.getElementById("onglets"), boite = document.getElementById("boite"), message = document.getElementById("message");
 const sur = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), typo = h => h.replace(/ ([;:?!»])/g, "\u202f$1").replace(/« /g, "«\u202f");
@@ -15,7 +17,8 @@ const aujourdhui = () => R.cleJour(new Date()), jourVu = () => (hier ? R.decaler
 const dateLongue = j => R.dateDe(j).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 const JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"], LETTRES = ["L", "M", "M", "J", "V", "S", "D"];
 const dessin = (x, c = "") => `<svg class="icone ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${x}"/></svg>`;
-const I = { retour: dessin("M15 5l-7 7 7 7"), suite: dessin("M9 5l7 7-7 7"), fait: dessin("M5 12.5l4.5 4.5L19 7.5"), plus: dessin("M12 5v14M5 12h14") };
+const I = { retour: dessin("M15 5l-7 7 7 7"), suite: dessin("M9 5l7 7-7 7"), fait: dessin("M5 12.5l4.5 4.5L19 7.5"), plus: dessin("M12 5v14M5 12h14"), son: dessin("M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"), muet: dessin("M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5") };
+const IMPACT = .36; // secondes entre le geste et le moment où la pierre touche le sol, comme dans style-v2.css
 const image = id => `<img class="visuel" src="images/visuels/${id}.webp" alt="" width="168" height="168" decoding="async">`, medaillon = h => `<span class="medaillon">${image(visuel(h))}</span>`;
 const parole = v => `<figure class="parole"><blockquote>« ${v.texte} »</blockquote><figcaption>${v.ref}</figcaption></figure>`;
 const nomDomaine = id => (id ? d.domaines[id] || C.DOMAINES_RPG.find(x => x.id === id).nom : "À classer");
@@ -40,15 +43,25 @@ function charger() { const o = S.ouvrir(stock); panne = o.etat === "erreur" ? o 
 const garder = () => { const ok = S.garder(stock, d) && !stock.provisoire; if (!ok) dire("Ce navigateur refuse la sauvegarde. Tes changements seront perdus à la fermeture."); return ok; };
 const de = statut => d.habitudes.filter(h => h.statut === statut), aClasser = () => d.habitudes.filter(h => !h.domaine), fait = (id, j) => d.faits[j]?.[id];
 
+/* ---------- Personnage ---------- */
+
+// Une seule toile, gardée d'un affichage à l'autre : le personnage ne clignote pas quand on coche.
+const heros = Object.assign(document.createElement("canvas"), { className: "perso", width: 640, height: 960 });
+const tenuePortee = () => (d.droits.tenues.includes(d.perso.tenue) && TENUES.some(t => t.n === d.perso.tenue) ? d.perso.tenue : TENUES.filter(t => d.droits.tenues.includes(t.n)).pop()?.n ?? 1);
+function placerHeros() {
+  const lieuHeros = page.querySelector("[data-heros]"); if (!lieuHeros) return; const t = tenuePortee(), teint = TEINTS[d.perso.teint] ? d.perso.teint : "hale", cheveux = CHEVEUX[d.perso.cheveux] ? d.perso.cheveux : "brun";
+  lieuHeros.append(heros); if (heros.dataset.voulu !== [t, teint, cheveux].join()) peindre(heros, t, teint, cheveux);
+}
+
 /* ---------- Aujourd'hui ---------- */
 
 // Le jour où la septième pierre est posée, on garde les sept pierres à l'écran. Le cycle suivant s'ouvre le lendemain.
 function etat(h, jour) { const c = C.cyclesDe(d.faits, h.id), plein = !!fait(h.id, jour) && c.pierres === 0 && c.cycles.length > 0; return { ...c, plein, n: plein ? 7 : c.pierres }; }
-const rangee = (e, neuf) => `<span class="rangee ${e.plein ? "pleine" : e.n === 6 ? "presque" : ""}" role="img" aria-label="${s(e.n, "pierre")} sur 7">${[1, 2, 3, 4, 5, 6, 7].map(i => `<i class="${i <= e.n ? "posee" : ""} ${i === 7 ? "or" : ""} ${neuf && i === e.n ? "neuve" : ""}"></i>`).join("")}</span>`;
+const rangee = (e, neuf) => `<span class="rangee ${e.plein ? "pleine" : e.n === 6 ? "presque" : ""}" role="img" aria-label="${s(e.n, "pierre")} sur 7">${[1, 2, 3, 4, 5, 6, 7].map(i => (neuf && i === e.n ? `<i class="${i === 7 ? "or" : ""}"><u style="--i:${i}" class="posee neuve"></u></i>` : `<i style="--i:${i}" class="${i <= e.n ? "posee" : ""} ${i === 7 ? "or" : ""}"></i>`)).join("")}</span>`;
 function carte(h, jour) {
   const f = fait(h.id, jour), e = etat(h, jour), sem = h.rythme.genre === "semaine";
   const detail = [f?.type === "courte" ? "Version courte faite" : "", h.mode === "remplacer" && h.alternative && !f ? `À la place : ${sur(h.alternative)}` : "", sem ? `${R.foisCetteSemaine(d.faits, h.id, jour)} sur ${h.rythme.fois} cette semaine` : ""].filter(Boolean).join(". ");
-  return `<li class="hab ${f ? "faite" : ""} ${neuve === h.id && e.plein ? "fete" : ""}" data-hab="${h.id}">${medaillon(h)}<div class="corps"><div class="ligne"><button class="nom" data-faire="fiche" data-id="${h.id}"><span>${sur(h.nom)}⁠${I.suite}</span></button><b class="compte" aria-hidden="true">${e.n}/7</b></div>${rangee(e, neuve === h.id)}${detail ? `<small>${detail}</small>` : ""}</div>
+  return `<li class="hab ${f ? "faite" : ""} ${neuve === h.id ? "choc" : ""} ${neuve === h.id && e.plein ? "fete" : ""}" data-hab="${h.id}">${medaillon(h)}<div class="corps"><div class="ligne"><button class="nom" data-faire="fiche" data-id="${h.id}"><span>${sur(h.nom)}⁠${I.suite}</span></button><b class="compte" aria-hidden="true">${e.n}/7</b></div>${rangee(e, neuve === h.id)}${detail ? `<small>${detail}</small>` : ""}</div>
 <button class="valider" data-faire="valider" data-id="${h.id}" aria-pressed="${!!f}" aria-label="${sur(h.nom)}, ${hier ? "fait hier" : "fait aujourd’hui"}"><i>${I.fait}</i></button>${!f && h.courte ? `<button class="courte" data-faire="courte" data-id="${h.id}"><span>Ou juste : ${sur(h.courte)}</span></button>` : ""}</li>`;
 }
 const retourSemence = () => { try { return sessionStorage.getItem("semence") ? `<a class="semence" href="../">${I.retour}Semence</a>` : ""; } catch { return ""; } };
@@ -58,13 +71,12 @@ function accueil() {
   const jour = jourVu(), actives = de("active"), dues = actives.filter(h => R.aFaire(h, d.faits, jour)), autres = actives.filter(h => !dues.includes(h)), faites = dues.filter(h => fait(h.id, jour)).length, reste = aClasser().length;
   const absent = !hier && actives.length && R.absence(d.faits, jour) >= 3 && d.retourVu !== jour, L = Object.keys(d.faits[jour] || {}).length;
   page.style.setProperty("--lueur", Math.min(1, .45 + L * .11).toFixed(2));
-  return `${retourSemence()}<header class="tete"><div><h1 tabindex="-1">${hier ? "Hier" : "Aujourd’hui"}</h1><p class="date">${dateLongue(jour)}${dues.length ? `, ${faites} sur ${dues.length}` : ""}</p></div><button class="rond" data-faire="ajouter" aria-label="Ajouter une habitude">${I.plus}</button></header>
-${devise(hier ? "Un oubli se rattrape." : SOUS_TITRE)}
+  return `${retourSemence()}<header class="tete accueil-tete ${neuve ? "joie" : ""}"><div><h1 tabindex="-1">${hier ? "Hier" : "Aujourd’hui"}</h1><p class="date">${dateLongue(jour)}${dues.length ? `, <span>${faites} sur ${dues.length}</span>` : ""}</p><p class="mot">${hier ? "Un oubli se rattrape." : SOUS_TITRE}</p></div><a class="heros" href="#profil" data-heros aria-label="Mon profil"></a><button class="rond" data-faire="ajouter" aria-label="Ajouter une habitude">${I.plus}</button></header>
 ${absent ? `<section class="carte-v2 pile retour" aria-labelledby="t-retour"><h2 id="t-retour">Toutes tes pierres sont toujours là</h2><p>On reprend ? Une seule version courte suffit.</p><details class="aide"><summary>Qu’est-ce qui a coincé ?</summary><div class="puces" role="group" aria-label="Ce qui a coincé">${OBSTACLES.map(([n], i) => `<button data-faire="obstacle" data-id="${i}">${n}</button>`).join("")}</div><p class="conseil" aria-live="polite" hidden></p></details><button class="lien" data-faire="vu">Reprendre</button></section>` : ""}
 ${dues.length ? `<ul class="habs">${dues.map(h => carte(h, jour)).join("")}</ul>` : actives.length ? `<p class="repos">Rien de prévu. Le repos compte aussi.</p>` : `<section class="carte-v2 pile debut-v2">${rangee({ n: 3 })}<h2>${d.habitudes.length ? "Aucune habitude en cours" : "Bienvenue dans Sept Fois"}</h2><p>Chaque fois que tu agis, une pierre se pose. Sept pierres forment un cycle, et rien ne se perd.</p><button class="bouton" data-faire="creer">Créer ma première habitude</button><a class="bouton second" href="#habitudes">Choisir parmi des idées</a></section>`}
 ${dues.length && faites === dues.length ? `<p class="fini">Tout est fait. Tu peux t’arrêter là.</p>` : ""}
 ${autres.length ? `<details class="autres"><summary>Pas prévues ${hier ? "ce jour-là" : "aujourd’hui"} (${autres.length})</summary><ul class="habs">${autres.map(h => carte(h, jour)).join("")}</ul></details>` : ""}
-${actives.length ? `<div class="outils"><button class="lien" data-faire="hier">${hier ? "Revenir à aujourd’hui" : "Cocher pour hier"}</button><a class="lien" href="#habitudes">Mes habitudes</a></div>` : ""}
+${actives.length ? `<div class="outils"><button class="lien" data-faire="hier">${hier ? "Revenir à aujourd’hui" : "Cocher pour hier"}</button><button class="lien son" data-faire="son" aria-pressed="${d.reglages.sons}">${d.reglages.sons ? I.son : I.muet}Son</button><a class="lien" href="#habitudes">Mes habitudes</a></div>` : ""}
 ${reste ? `<button class="ranger" data-faire="classer"><span><b>${s(reste, "habitude")} à classer</b><small>Choisis leur domaine quand tu veux. Leurs cycles comptent déjà.</small></span>${I.suite}</button>` : ""}
 <section class="verset"><p class="voix">Texte biblique</p>${parole(DU_JOUR[R.jourSemaine(aujourdhui())])}</section>`;
 }
@@ -90,7 +102,7 @@ let premiere = true;
 function afficher(sansBouger = false) {
   if (jourAffiche !== aujourdhui()) { jourAffiche = aujourdhui(); hier = false; }
   const l = lieu(), ouvert = sansBouger && !!page.querySelector("details.autres[open]");
-  page.innerHTML = typo(panne ? erreur() : PAGES[l][1]()); page.className = `v2 page-${l}`; document.body.classList.toggle("doux", doux()); neuve = null;
+  page.innerHTML = typo(panne ? erreur() : PAGES[l][1]()); page.className = `v2 page-${l}`; document.body.classList.toggle("doux", doux()); neuve = null; placerHeros();
   if (ouvert) page.querySelector("details.autres")?.setAttribute("open", "");
   for (const a of onglets.children) a.getAttribute("href") === "#" + (l === "habitudes" ? "accueil" : l) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   document.title = l === "accueil" ? "Sept Fois" : `${PAGES[l][0]}, Sept Fois`;
@@ -194,9 +206,9 @@ async function accueillir() {
 /* ---------- Actions ---------- */
 
 function poser(id, type) {
-  const r = S.poser(d, id, jourVu(), type); if (!r) return afficher(); neuve = r.nouveau ? id : null; const haut = page.querySelector(`[data-hab="${id}"]`)?.getBoundingClientRect().top; afficher(true);
+  const r = S.poser(d, id, jourVu(), type); if (!r) return afficher(); neuve = r.nouveau ? id : null; if (r.nouveau && d.reglages.sons) sonner(r.cycleClos, doux() ? 0 : IMPACT); const haut = page.querySelector(`[data-hab="${id}"]`)?.getBoundingClientRect().top; afficher(true);
   const li = page.querySelector(`[data-hab="${id}"]`); if (li && haut !== undefined) scrollBy(0, li.getBoundingClientRect().top - haut); li?.querySelector(".valider").focus({ preventScroll: true });
-  if (!garder()) return; if (r.nouveau && d.reglages.vibrations) navigator.vibrate?.(r.cycleClos ? [18, 60, 18, 60, 40] : 14); navigator.storage?.persist?.().catch(() => {});
+  if (!garder()) return; if (r.nouveau && d.reglages.vibrations) navigator.vibrate?.([1, doux() ? 1 : IMPACT * 1000, 24, ...(r.cycleClos ? [240, 12, 70, 12, 70, 40] : [])]); navigator.storage?.persist?.().catch(() => {});
   if (r.cycleClos) dire("Septième pierre. Un cycle de plus.", { nom: "Faire le point", faire: () => point(id) });
 }
 async function point(id) {
@@ -211,6 +223,7 @@ const faire = {
     if (S.annulationDefaitUnCycle(d, id) && !await demander({ titre: "Retirer cette pierre ?", texte: "C’est elle qui terminait le cycle. Il se rouvrira avec six pierres, et tu pourras la reposer.", oui: "Retirer la pierre" })) return;
     S.annuler(d, id, j); afficher(true); garder(); page.querySelector(`.valider[data-id="${id}"]`)?.focus({ preventScroll: true });
   },
+  son() { d.reglages.sons = !d.reglages.sons; afficher(true); garder(); if (d.reglages.sons) sonner(false, 0); page.querySelector(".son")?.focus({ preventScroll: true }); },
   courte: id => poser(id, "courte"), fiche, classer,
   hier() { hier = !hier; afficher(); }, vu() { d.retourVu = aujourdhui(); garder(); afficher(true); },
   obstacle(i, b) { for (const x of b.parentElement.children) x.removeAttribute("aria-pressed"); b.setAttribute("aria-pressed", "true"); const p = page.querySelector(".retour .conseil"); p.hidden = false; p.textContent = typo(OBSTACLES[i][1]); const h = de("active"); if (h.length === 1) { const l = Object.assign(document.createElement("button"), { className: "lien", textContent: "Adapter mon habitude" }); l.onclick = () => modifier(h[0].id, OBSTACLES[i][2]); p.append(" ", l); } },
