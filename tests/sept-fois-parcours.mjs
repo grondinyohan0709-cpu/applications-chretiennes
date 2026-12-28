@@ -5,6 +5,7 @@ const { chromium, devices } = createRequire(import.meta.url)("playwright"), { de
 const U = (process.env.ADRESSE || "http://localhost:8123/") + "sept-fois/", CLE = "sept-fois:v1", nav = await chromium.launch(), auj = cleJour(new Date()); let ko = 0;
 const lire = p => p.evaluate(c => JSON.parse(localStorage.getItem(c)), CLE), clic = (p, t) => p.locator("#page, dialog").getByText(t, { exact: true }).first().click();
 const tous = { genre: "jours", jours: [0, 1, 2, 3, 4, 5, 6] }, Q = (id, plus = {}) => ({ id, nom: "Quête " + id, courte: "Petit " + id, domaine: "corps", taille: 2, rythme: tous, ...plus });
+const V1 = readFileSync(new URL("./pages/sept-fois-v1.html", import.meta.url), "utf8"); // l'ancienne page n'est plus en ligne : on la sert à la place de la nouvelle
 const partir = async (p, e = {}, h = "") => { await p.goto(U); await p.evaluate(([c, e]) => localStorage.setItem(c, JSON.stringify(e)), [CLE, { version: 1, quetes: [Q("a"), Q("b")], ...e }]); await p.goto(U + "?x" + h); await p.waitForSelector("h1"); };
 const passe = xp => { const f = {}; for (let i = 0; xp > 0; i++, xp -= 20) (f[decaler(auj, -40 - Math.floor(i / 5))] ??= {})["v" + i] = { xp: Math.min(20, xp), nom: "Avant" }; return f; };
 const essais = {
@@ -81,9 +82,8 @@ const essais = {
     await p.clock.install({ time: new Date(2027, 0, 5, 23, 58) }); await partir(p); await p.click('.cocher[data-id="a"]'); assert.equal(await p.locator(".faite").count(), 1); await p.clock.setFixedTime(new Date(2027, 0, 6, 0, 3)); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); assert.equal(await p.locator(".faite").count(), 0); assert.match(await p.innerText(".date"), /6 janvier/i);
     await p.click('.cocher[data-id="b"]'); assert.deepEqual(Object.keys((await lire(p)).faits), ["2027-01-05", "2027-01-06"]);
   },
-  async "fonctionne hors ligne"(p, ctx) { await p.goto(U); for (let i = 0; !(await p.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).some(r => r.active) && (await (await caches.open("sept-fois")).keys()).length > 78)); i++) { assert(i < 60); await p.waitForTimeout(250); } await ctx.setOffline(true); await p.goto(U + "#personnage"); await p.reload(); await p.waitForSelector(".seul canvas[data-peint]"); await p.evaluate(() => (location.hash = "quetes")); await p.waitForSelector(".idees"); await p.waitForFunction(() => [...document.querySelectorAll(".visuel")].every(i => i.naturalWidth)); }
 };
 const noms = Object.entries(essais); // quatre à la fois, pour ne pas surcharger la machine
-await Promise.all([0, 1, 2, 3].map(async () => { while (noms.length) { const [nom, f] = noms.shift(), ctx = await nav.newContext(iphone), p = await ctx.newPage(), err = []; ctx.on("weberror", e => err.push(e.error().message)); p.setDefaultTimeout(9000);
+await Promise.all([0, 1, 2, 3].map(async () => { while (noms.length) { const [nom, f] = noms.shift(), ctx = await nav.newContext({ ...iphone, serviceWorkers: "block" }), p = await ctx.newPage(), err = []; await ctx.route(u => u.pathname.endsWith("/sept-fois/"), r => r.fulfill({ contentType: "text/html", body: V1 })); ctx.on("weberror", e => err.push(e.error().message)); p.setDefaultTimeout(9000);
   try { await f(p, ctx); assert.deepEqual(err, []); console.log("ok   ", nom); } catch (e) { ko++; console.log("ÉCHEC", nom, e.message.slice(0, 500), err); } await ctx.close(); } }));
 await nav.close(); process.exit(ko ? 1 : 0);

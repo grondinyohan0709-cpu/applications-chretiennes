@@ -31,27 +31,31 @@ Tests : `node tests/parabole-regles.mjs` (6000 parties simulées), `node tests/p
 
 # Sept Fois
 
-Suivi de petites habitudes, avec un personnage qui avance. Le nom vient de Proverbes 24.16 : on tombe, on se relève.
+Suivi de petites habitudes, avec un personnage qui avance. Le nom vient de Proverbes 24.16 : on tombe, on se relève. Une habitude faite pose une pierre, sept pierres terminent un cycle, les cycles font monter le niveau.
 
 | Je veux changer | Fichier |
 |---|---|
-| Une quête proposée, un titre, un décor, un teint, un verset | `sept-fois/donnees.js` |
-| Les points, les niveaux, la règle des 7 pierres | `sept-fois/regles.js`, puis lancer `node tests/sept-fois-regles.mjs` |
-| Les textes des écrans | `sept-fois/app.js` |
-| Les couleurs et les décors | `sept-fois/style.css` |
-| Les idées à cocher de l'onglet Quêtes | `IDEES`, dans `sept-fois/donnees.js` |
-| Les groupes prêts (Matin, Soir, etc.) et la consigne pour une IA | `GROUPES` et `CONSIGNE`, dans `sept-fois/donnees.js` |
+| Les textes des écrans | `sept-fois/app-v2.js` (les questions de Repères : `QUESTIONS`) |
+| Les versets, les conseils, les exemples, la consigne pour une IA | `sept-fois/donnees-v2.js` et `sept-fois/donnees.js` |
+| Les couleurs | `sept-fois/style-v2.css`, posé par-dessus `sept-fois/style.css` |
+| La règle des pierres, des cycles et des niveaux | `sept-fois/cycles.js` |
+| Ce qui se débloque et quand | `sept-fois/collections.js` (tenues et décors) et `sept-fois/acquis.js` (distinctions) |
+| Les idées à cocher et les groupes prêts | `IDEES` et `GROUPES`, dans `sept-fois/donnees.js` |
 | Le visuel choisi pour un mot (« courir » donne le chronomètre) | `MOTS`, dans `sept-fois/visuels.js` |
-| Un dessin de visuel | Remplacer le PNG dans `ressources/sept-fois/visuels` en gardant son nom, puis lancer `python3 outils/visuels.py` |
-| Les sept pierres du 7 | Découpées dans `ressources/icones/sept-fois.png` par `outils/pierres.py` |
 | La lecture d'une liste collée | `sept-fois/liste.js` |
-| Le personnage | Les originaux sont dans `ressources/sept-fois`. `outils/personnage.py` les détoure et prépare les masques de peau et de cheveux |
+| Le bruit de la pierre, le choc sous le doigt | `sept-fois/son.js`, `sept-fois/tact.js` |
 
-Règles à garder : les points ne baissent jamais à cause d'un jour manqué, il n'y a pas de série à tenir, et les quêtes « Avec Dieu » ne rapportent pas de points.
+Règles à garder : rien ne baisse à cause d'un jour manqué, il n'y a pas de série à tenir, et la vie spirituelle compte des gestes sans avoir de niveau.
 
-**Sept Fois 2 (en chantier)** : elle s'ouvre par `sept-fois/v2.html` (`app-v2.js`, `style-v2.css`, `donnees-v2.js`, `son.js` pour le bruit de la pierre, `tact.js` pour le choc sous le doigt), sans toucher à la version 1. Aujourd'hui et Mon profil sont faits (`acquis.js` : ce qui se débloque et quand ; `dessins.js` : médaillon et hexagone), La Source et Progression restent à faire. Aperçu avec exemples : `python3 outils/apercu.py DOSSIER sept-fois-2`. Le socle : `sept-fois/cycles.js` (une pierre par habitude et par jour, sept pierres = un cycle), `sept-fois/migration.js` (passage des données de la version 1), `sept-fois/stockage-v2.js` (clé `sept-fois:v2`, copie de la version 1, copie de sécurité). Tant qu'ils ne sont pas reliés, ils ne sont pas dans `FICHIERS` de `sept-fois/sw.js` : les y ajouter en même temps que les écrans. Tests : `node tests/sept-fois-v2.mjs --bilan` et `node tests/sept-fois-v2-navigateur.mjs` et `node tests/sept-fois-v2-ecran.mjs` (navigateur).
+**Les données** restent sur l'appareil, sous la clé `sept-fois:v2` (`stockage-v2.js`). Au premier passage, `migration.js` reprend la version 1 sans toucher à sa clé `sept-fois:v1`, et en garde une copie.
 
-Tests : `node tests/sept-fois-regles.mjs French.xml` et `node tests/sept-fois-parcours.mjs` (navigateur, avec le serveur ci-dessous).
+**La version 1** (`app.js`, `stockage.js`) n'a plus de page en ligne. Ses fichiers restent le temps que chaque téléphone finisse sa mise à jour. Sa page est gardée dans `tests/pages` pour les essais. Pour y revenir : annuler la fusion sur `main`, les données de la version 1 sont toujours là.
+
+**Nouveau fichier ou nouvelle image** : l'ajouter à `FICHIERS` ou `MEDAILLES`, dans `sept-fois/sw.js`, sinon il manquera hors ligne.
+
+Aperçu avec exemples : `python3 outils/apercu.py DOSSIER sept-fois-2`.
+
+Tests : `node tests/sept-fois-v2.mjs`, `node tests/sept-fois-v2-maj.mjs` (la mise à jour depuis la version 1, le hors ligne), puis avec le serveur ci-dessous `node tests/sept-fois-v2-ecran.mjs`, `node tests/sept-fois-v2-navigateur.mjs`, `node tests/sept-fois-regles.mjs French.xml` et `node tests/sept-fois-parcours.mjs`.
 
 # Fruit de l'Esprit
 

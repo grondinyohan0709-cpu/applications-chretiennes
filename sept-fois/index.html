@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'none'; base-uri 'none'">
 <title>Sept Fois</title>
 <meta name="description" content="De petites habitudes, un personnage qui avance avec toi, et le droit de se relever. Gratuit, sans compte.">
-<meta name="theme-color" content="#FFFBF2">
+<meta name="theme-color" content="#FDF6EC">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="icones/icone-192.png" type="image/png" sizes="192x192">
@@ -16,13 +16,14 @@
 <link rel="stylesheet" href="../commun/tokens.css">
 <link rel="stylesheet" href="../commun/composants.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style-v2.css">
 </head>
 <body>
-<main id="page"></main>
+<main id="page"><p class="attente">La mise à jour n’est pas finie. Ouvre Sept Fois une fois avec internet : tes habitudes sont intactes.</p></main>
 <nav id="onglets" class="onglets" aria-label="Navigation principale"></nav>
 <dialog id="boite"></dialog>
 <div id="message" class="message" role="status"></div>
 <noscript><p style="padding:24px">Cette application a besoin de JavaScript pour fonctionner.</p></noscript>
-<script type="module" src="app.js"></script>
+<script type="module" src="app-v2.js"></script>
 </body>
 </html>

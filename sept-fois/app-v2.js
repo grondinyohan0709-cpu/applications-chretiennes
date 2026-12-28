@@ -1,7 +1,7 @@
-// Sept Fois 2, écran Aujourd'hui et gestion des habitudes. En chantier : ouvert par v2.html, la version 1 reste dans app.js.
+// Sept Fois 2 : tous les écrans. La version 1 (app.js) ne sert plus qu'aux téléphones qui n'ont pas fini leur mise à jour, et aux essais.
 import { IDEES, GROUPES, DU_JOUR, VERSETS, TENUES, TEINTS, CHEVEUX } from "./donnees.js";
 import { accorder, aDroit, DISTINCTIONS, lieuChoisi, ORIGINE, prochain, tenuePortee } from "./acquis.js";
-import { COLLECTION, PAR_ID } from "./collections.js";
+import { COLLECTION, PAR_ID, EQUIPEMENTS, LIEUX } from "./collections.js";
 import { medaille, radar } from "./dessins.js";
 import { SOUS_TITRE, EXEMPLES, OBSTACLES, CONSIGNE_V2, domainePropose, PAROLES } from "./donnees-v2.js";
 import * as R from "./regles.js";
@@ -395,6 +395,9 @@ const PAGES = { accueil: ["Aujourd’hui", accueil, "M5 6h14v14H5zM5 10.5h14M9 3
 const SOUS = { habitudes: "accueil", apparence: "profil", recompenses: "profil", source: "profil", donnees: "profil", reperes: "profil", bilan: "progression" }; // la page principale de chaque sous-page
 const lieu = () => { const h = location.hash.slice(1); return PAGES[h] ? h : "accueil"; };
 let premiere = true;
+// Les prochaines récompenses se chargent d'avance : elles s'ouvriront même sans internet.
+const prevues = new Set();
+function prevoir() { for (const x of [...d.droits.aVoir.slice(0, 4).map(i => PAR_ID[i]), prochain(d, EQUIPEMENTS), prochain(d, LIEUX)]) if (x && !prevues.has(x.id)) { prevues.add(x.id); new Image().src = x.image; } }
 function afficher(sansBouger = false) {
   if (jourAffiche !== aujourdhui()) { jourAffiche = aujourdhui(); hier = false; }
   const l = lieu(); if (l !== "apparence") vitrine.essai = null; if ((SOUS[l] || l) !== "progression") Object.assign(suivi, { recul: 0, annee: null }); const ouvert = sansBouger && !!page.querySelector("details.autres[open]");
@@ -404,7 +407,7 @@ function afficher(sansBouger = false) {
   if (l === "profil") nouveautes = false; onglets.querySelector('[href="#profil"]').classList.toggle("nouveau", nouveautes || (d.droits.aVoir.length > 0 && (SOUS[l] || l) !== "profil"));
   document.title = l === "accueil" ? "Sept Fois" : `${PAGES[l][0]}, Sept Fois`;
   if (!sansBouger) { void page.offsetWidth; page.classList.add("arrivee"); scrollTo(0, 0); if (!premiere) page.querySelector("h1")?.focus({ preventScroll: true }); }
-  premiere = false;
+  premiere = false; if (!panne) setTimeout(prevoir, 1500);
 }
 
 /* ---------- Fenêtres ---------- */
@@ -570,3 +573,4 @@ addEventListener("storage", e => { if (e.key === S.V2 || e.key === null) { charg
 onglets.innerHTML = Object.entries(PAGES).filter(([, x]) => x[2]).map(([k, [t, , x]]) => `<a href="#${k}">${dessin(x)}${t}</a>`).join("");
 const demarrer = () => { charger(); afficher(); if (arrivee) accueillir(); };
 demarrer();
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});

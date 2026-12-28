@@ -1,8 +1,10 @@
 // La vraie version 1, dans un vrai navigateur, puis le passage à la version 2 : node tests/sept-fois-v2-navigateur.mjs [adresse]
-import { createRequire } from "node:module"; import assert from "node:assert/strict"; import { exemple } from "./sept-fois-v2.mjs";
+import { createRequire } from "node:module"; import assert from "node:assert/strict"; import { readFileSync } from "node:fs"; import { exemple } from "./sept-fois-v2.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright"), base = process.argv[2] || "http://localhost:8123/";
+const V1 = readFileSync(new URL("./pages/sept-fois-v1.html", import.meta.url), "utf8"); // l'ancienne page n'est plus en ligne : on la sert à la place de la nouvelle
 const nav = await chromium.launch(), p = await (await nav.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" })).newPage(), erreurs = []; p.on("pageerror", e => erreurs.push(e.message));
 const lire = k => p.evaluate(k => localStorage.getItem(k), k), dit = t => console.log("ok   " + t);
+await p.route(u => u.pathname === "/sept-fois/", r => r.fulfill({ contentType: "text/html", body: V1 }));
 try {
   await p.goto(base + "sept-fois/"); await p.evaluate(x => { localStorage.setItem("sept-fois:v1", JSON.stringify(x)); localStorage.setItem("parabole:v1", "à ne pas toucher"); }, exemple()); await p.reload();
   await p.click('.cocher[data-id="marche"]'); let v1 = JSON.parse(await lire("sept-fois:v1")); const n = Object.values(v1.faits).reduce((t, f) => t + Object.keys(f).length, 0); assert.equal(n, 81); dit("la version 1 lit l'exemple et coche une quête");

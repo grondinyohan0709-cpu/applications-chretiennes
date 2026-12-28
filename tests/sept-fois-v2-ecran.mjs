@@ -1,6 +1,6 @@
 // L'écran Aujourd'hui de Sept Fois 2, dans un vrai navigateur : node tests/sept-fois-v2-ecran.mjs [adresse]
 import { createRequire } from "node:module"; import assert from "node:assert/strict"; import { readFileSync } from "node:fs"; import { exemple } from "./sept-fois-v2.mjs"; import { cleJour, decaler } from "../sept-fois/regles.js";
-const { chromium } = createRequire(import.meta.url)("playwright"), base = (process.argv[2] || "http://localhost:8123/") + "sept-fois/v2.html", auj = cleJour(new Date()), T = [0, 1, 2, 3, 4, 5, 6];
+const { chromium } = createRequire(import.meta.url)("playwright"), base = (process.argv[2] || "http://localhost:8123/") + "sept-fois/", auj = cleJour(new Date()), T = [0, 1, 2, 3, 4, 5, 6];
 const H = (id, nom, plus = {}) => ({ id, nom, domaine: "physique", statut: "active", rythme: { genre: "jours", jours: T }, ...plus });
 const D = (L, depuis = 1) => { const faits = {}; for (const [h, n] of L) for (let i = 0; i < n; i++) (faits[decaler(auj, -i - depuis)] ??= {})[h.id] = { type: "normale", domaine: h.domaine, saisie: null, nom: h.nom }; return { "sept-fois:v2": JSON.stringify({ version: 2, habitudes: L.map(x => x[0]), faits }) }; };
 const nav = await chromium.launch(), lire = p => p.evaluate(async () => { await new Promise(r => setTimeout(r, 80)); return JSON.parse(localStorage.getItem("sept-fois:v2")); }), pierres = (p, id) => p.locator(`[data-hab="${id}"] .posee`).count(), ok = async p => { await p.click('dialog [value="oui"]'); await p.waitForTimeout(120); }; // la fenêtre finit de se fermer après le clic

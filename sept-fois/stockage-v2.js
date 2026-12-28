@@ -1,4 +1,4 @@
-// Stockage de la version 2. Rien ne quitte l'appareil. Pas encore relié à l'écran : la version 1 continue de fonctionner seule.
+// Stockage de la version 2. Rien ne quitte l'appareil.
 // Trois clés : la version 1, jamais modifiée ici ; sa copie exacte au moment du passage ; la version 2.
 import { cleJour, decaler, joursValides } from "./regles.js";
 import { cyclesDe, domaineConnu } from "./cycles.js";
