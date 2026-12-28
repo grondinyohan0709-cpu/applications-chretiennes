@@ -113,3 +113,7 @@ main > .scene.vue { justify-content: center; height: clamp(300px, 46svh, 420px);
 .rangement label > span { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; min-height: 82px; padding: 8px 4px; border: 1px solid var(--c-trait); border-radius: 14px; background: var(--blanc); text-align: center; } .rangement .visuel { width: 34px; height: 34px; } .rangement b { margin-top: 5px; font-size: .8125rem; font-weight: 600; line-height: 1.2; color: var(--encre); max-width: 100%; overflow-wrap: anywhere; hyphens: auto; }
 .rangement :checked + span { border-color: transparent; background: var(--c-choisi); box-shadow: inset 0 0 0 2px #A8761F; } .rangement :focus-visible + span { outline: 3px solid var(--or-texte); outline-offset: 2px; } .avis-domaine { margin-top: 8px; min-height: 1.4em; }
 @media (max-width: 359px) { .fruits i { width: 27px; height: 27px; } .fruits u { font-size: .6875rem; } }
+
+/* Les habitudes : des médaillons d'or déjà cerclés, donc plus de cadre dessiné autour */
+.medaillon, .hab .medaillon, .dom .medaillon, .liste-v2 .medaillon { background: none; box-shadow: none; } .medaillon .visuel, .hab .medaillon .visuel, .dom .medaillon .visuel, .liste-v2 .medaillon .visuel { width: 100%; height: 100%; filter: drop-shadow(0 4px 4px rgb(92 58 12 / .28)); }
+.rangement .visuel { width: 44px; height: 44px; } .suites .visuel { width: 48px; height: 48px; }

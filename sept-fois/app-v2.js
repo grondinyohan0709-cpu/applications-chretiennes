@@ -22,7 +22,7 @@ const JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dim
 const dessin = (x, c = "") => `<svg class="icone ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${x}"/></svg>`;
 const I = { retour: dessin("M15 5l-7 7 7 7"), suite: dessin("M9 5l7 7-7 7"), fait: dessin("M5 12.5l4.5 4.5L19 7.5"), plus: dessin("M12 5v14M5 12h14"), son: dessin("M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"), reglages: dessin("M12 15.4a3.4 3.4 0 1 0 0-6.8 3.4 3.4 0 0 0 0 6.8zM10.3 2.8h3.4l.5 2.7 1.8 1 2.6-.9 1.7 2.9-2.1 1.8v2.1l2.1 1.8-1.7 2.9-2.6-.9-1.8 1-.5 2.7h-3.4l-.5-2.7-1.8-1-2.6.9-1.7-2.9 2.1-1.8v-2.1L3.7 8.5l1.7-2.9 2.6.9 1.8-1z", "roue"), muet: dessin("M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5") };
 const IMPACT = .36; // secondes entre le geste et le moment où la pierre touche le sol, comme dans style-v2.css
-const image = id => `<img class="visuel" src="images/visuels/${id}.webp" alt="" width="168" height="168" decoding="async">`, medaillon = h => `<span class="medaillon">${image(visuel(h))}</span>`;
+const image = id => `<img class="visuel" src="images/medaillons/${id}.webp" alt="" width="210" height="210" decoding="async">`, medaillon = h => `<span class="medaillon">${image(visuel(h))}</span>`;
 const parole = v => `<figure class="parole"><blockquote>« ${v.texte} »</blockquote><figcaption>${v.ref}</figcaption></figure>`;
 const nomDomaine = id => (id ? d.domaines[id] || C.DOMAINES_RPG.find(x => x.id === id).nom : "À classer");
 const rythme = ({ rythme: r }) => { if (!r) return "Sans rythme"; if (r.genre === "semaine") return `${r.fois} fois par semaine`; const j = r.jours.join(""); return j === "0123456" ? "Tous les jours" : j === "01234" ? "Du lundi au vendredi" : j === "56" ? "Le week-end" : "Le " + r.jours.map(x => JOURS[x]).join(", "); };
@@ -243,7 +243,7 @@ async function formulaire(h, champ, ici = null) {
     f.querySelector("[data-titre]").textContent = m === "remplacer" ? "Ce que je veux réduire ou arrêter" : "Ce que je veux faire"; for (const k of ["nom", "courte", "declencheur", "raison", "objectif", "alternative"]) e[k].placeholder = x[k] ? `Ex. : ${x[k]}` : "";
     const q = lireListe(e.nom.value).quetes[0], propose = (q && domainePropose(q)) || ""; if (!choisi) for (const r of e.domaine) r.checked = r.value === propose;
     avis(propose);
-    f.querySelector("summary .visuel").src = `images/visuels/${visuel({ nom: e.nom.value, visuel: e.visuel.value })}.webp`;
+    f.querySelector("summary .visuel").src = `images/medaillons/${visuel({ nom: e.nom.value, visuel: e.visuel.value })}.webp`;
   };
   f.addEventListener("input", x => { if (x.target.name === "domaine") choisi = true; ajuster(); }); f.addEventListener("change", x => { if (x.target.name === "domaine") choisi = true; if (x.target.name === "visuel") f.querySelector(".choisir").open = false; ajuster(); }); ajuster();
   if (champ) { const c = e[champ]; const t = c.closest("details"); if (t) t.open = true; c.focus(); }
@@ -272,7 +272,7 @@ async function verifier({ quetes, doublons, trop }) { // les habitudes ajoutées
   const compter = () => { const n = gardees().length, b = f.querySelector('[value="oui"]'); b.disabled = !n; b.textContent = n ? `Ajouter ${s(n, "habitude")}` : "Rien à ajouter"; f.querySelector(".conseil").textContent = n > 3 ? "Trois nouvelles habitudes à la fois, c’est souvent plus facile à tenir. Tu pourras ajouter les autres plus tard." : ""; };
   const fermer = () => { f.querySelector(".grille")?.remove(); f.querySelector('[aria-expanded="true"]')?.setAttribute("aria-expanded", "false"); };
   f.addEventListener("click", x => { const b = x.target.closest(".changer"); if (!b) return; const ouvert = b.getAttribute("aria-expanded") === "true"; fermer(); if (!ouvert) { b.setAttribute("aria-expanded", "true"); b.parentElement.insertAdjacentHTML("beforeend", grille(visuel(Q[b.dataset.i]))); } });
-  f.addEventListener("change", x => { if (x.target.name === "visuel") { const b = f.querySelector('[aria-expanded="true"]'); Q[b.dataset.i].visuel = x.target.value; b.querySelector("img").src = `images/visuels/${x.target.value}.webp`; fermer(); b.focus(); } compter(); });
+  f.addEventListener("change", x => { if (x.target.name === "visuel") { const b = f.querySelector('[aria-expanded="true"]'); Q[b.dataset.i].visuel = x.target.value; b.querySelector("img").src = `images/medaillons/${x.target.value}.webp`; fermer(); b.focus(); } compter(); });
   compter(); const r = await p; return r === "retour" ? null : r === "oui" ? gardees().map(q => S.ecrireHabitude(d, q)) : [];
 }
 

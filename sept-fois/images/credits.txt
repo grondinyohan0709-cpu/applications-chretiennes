@@ -5,3 +5,4 @@ decor-olivier https://unsplash.com/photos/etcHtCsL3Os (Neal Markham)
 decor-soir    https://unsplash.com/photos/LHIrXT54W8U (Lorenzo Berti)
 decor-nuit    https://unsplash.com/photos/a-landscape-with-mountains-and-stars-in-the-sky-cxu5WUkTVZg
 Médailles : modélisées par outils/medailles.py. Personnage sans socle : outils/debout.py.
+Médaillons des habitudes : sculptés par outils/visuels-or.py d'après Phosphor Icons, licence MIT, Copyright (c) 2023 Phosphor Icons (https://phosphoricons.com).
