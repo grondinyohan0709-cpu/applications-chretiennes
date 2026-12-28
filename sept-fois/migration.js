@@ -13,8 +13,11 @@ const DOMAINES_V1 = ["corps", "maison", "travail", "relations", "repos", "dieu",
 export const VERS_DOMAINE = { dieu: "spirituel", corps: "physique", travail: "travail", relations: "relations", maison: "quotidien" };
 
 /* Petites vérifications partagées avec le stockage */
-export const objet = x => !!x && typeof x === "object" && !Array.isArray(x), liste = x => (Array.isArray(x) ? x : []), texte = (x, n) => (typeof x === "string" ? x.trim().slice(0, n) : "");
-export const entier = (x, min, max, defaut) => (Number.isInteger(x) && x >= min && x <= max ? x : defaut), estId = x => typeof x === "string" && /^[a-z0-9]{1,30}$/.test(x);
+export const objet = x => !!x && typeof x === "object" && !Array.isArray(x);
+export const liste = x => (Array.isArray(x) ? x : []);
+export const texte = (x, n) => (typeof x === "string" ? x.trim().slice(0, n) : "");
+export const entier = (x, min, max, defaut) => (Number.isInteger(x) && x >= min && x <= max ? x : defaut);
+export const estId = x => typeof x === "string" && /^[a-z0-9]{1,30}$/.test(x);
 export const rythmeSur = r => {
   if (!objet(r)) return null;
   if (r.genre === "semaine") return { genre: "semaine", fois: entier(r.fois, 1, 6, 1) };
@@ -44,9 +47,9 @@ export function migrer(source) {
   // 2. Les quêtes deviennent des habitudes ; celles qui avaient été retirées reviennent en archives, avec leur dernier nom connu.
   for (const q of quetes.values()) {
     const origine = DOMAINES_V1.includes(q.domaine) ? q.domaine : "autre", domaine = VERS_DOMAINE[origine] ?? null;
-    v.habitudes.push({ id: q.id, nom: texte(q.nom, 60), courte: texte(q.courte, 60), domaine, aConfirmer: noms.has(q.id) || !domaine, mode: "construire", raison: "", declencheur: "", alternative: "", rythme: rythmeSur(q.rythme) || rythmeSur({}), visuel: texte(q.visuel, 40), statut: q.pause === true ? "pause" : "active", v1: { domaine: origine, taille: entier(q.taille, 1, 3, 1) } });
+    v.habitudes.push({ id: q.id, nom: texte(q.nom, 60), courte: texte(q.courte, 60), domaine, aConfirmer: noms.has(q.id) || !domaine, mode: "construire", raison: "", declencheur: "", alternative: "", objectif: "", rythme: rythmeSur(q.rythme) || rythmeSur({}), visuel: texte(q.visuel, 40), statut: q.pause === true ? "pause" : "active", v1: { domaine: origine, taille: entier(q.taille, 1, 3, 1) } });
   }
-  for (const [id, nom] of noms) if (!quetes.has(id)) v.habitudes.push({ id, nom, courte: "", domaine: null, aConfirmer: true, mode: "construire", raison: "", declencheur: "", alternative: "", rythme: null, visuel: "", statut: "archivee", v1: null });
+  for (const [id, nom] of noms) if (!quetes.has(id)) v.habitudes.push({ id, nom, courte: "", domaine: null, aConfirmer: true, mode: "construire", raison: "", declencheur: "", alternative: "", objectif: "", rythme: null, visuel: "", statut: "archivee", v1: null });
 
   // 3. L'ancien compteur est rangé à part. Il n'est jamais converti en cycles.
   const n = niveauV1(xp), jours = Object.keys(v.faits).length, vu = entier(source.niveauVu, 1, 99, 1), acquis = Math.max(n, vu), p = objet(source.perso) ? source.perso : {};
@@ -82,7 +85,7 @@ export function lireV2(x) {
   const v = vide(); let rejets = 0; const rejeter = () => { rejets++; };
   for (const h of x.habitudes) {
     if (!objet(h) || !estId(h.id) || !texte(h.nom, 60) || v.habitudes.some(a => a.id === h.id)) { rejeter(); continue; }
-    v.habitudes.push({ id: h.id, nom: texte(h.nom, 60), courte: texte(h.courte, 60), domaine: domaineConnu(h.domaine) ? h.domaine : null, aConfirmer: h.aConfirmer === true, mode: h.mode === "remplacer" ? "remplacer" : "construire", raison: texte(h.raison, 300), declencheur: texte(h.declencheur, 200), alternative: texte(h.alternative, 120), rythme: rythmeSur(h.rythme), visuel: texte(h.visuel, 40), statut: ["active", "pause", "archivee", "acquise"].includes(h.statut) ? h.statut : "active", v1: objet(h.v1) ? { domaine: DOMAINES_V1.includes(h.v1.domaine) ? h.v1.domaine : "autre", taille: entier(h.v1.taille, 1, 3, 1) } : null });
+    v.habitudes.push({ id: h.id, nom: texte(h.nom, 60), courte: texte(h.courte, 60), domaine: domaineConnu(h.domaine) ? h.domaine : null, aConfirmer: h.aConfirmer === true, mode: h.mode === "remplacer" ? "remplacer" : "construire", raison: texte(h.raison, 300), declencheur: texte(h.declencheur, 200), alternative: texte(h.alternative, 120), objectif: texte(h.objectif, 120), rythme: rythmeSur(h.rythme), visuel: texte(h.visuel, 40), statut: ["active", "pause", "archivee", "acquise"].includes(h.statut) ? h.statut : "active", v1: objet(h.v1) ? { domaine: DOMAINES_V1.includes(h.v1.domaine) ? h.v1.domaine : "autre", taille: entier(h.v1.taille, 1, 3, 1) } : null });
   }
   for (const jour of Object.keys(x.faits).sort()) for (const [h, f] of objet(x.faits[jour]) ? Object.entries(x.faits[jour]) : [["", null]]) {
     if (!joursValides(jour) || !objet(f) || !v.habitudes.some(a => a.id === h)) { rejeter(); continue; }

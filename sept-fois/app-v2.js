@@ -1,0 +1,235 @@
+// Sept Fois 2, écran Aujourd'hui et gestion des habitudes. En chantier : ouvert par v2.html, la version 1 reste dans app.js.
+import { IDEES, GROUPES, VERSETS, DU_JOUR } from "./donnees.js";
+import { SOUS_TITRE, EXEMPLES, OBSTACLES, CONSIGNE_V2, domainePropose } from "./donnees-v2.js";
+import * as R from "./regles.js";
+import * as C from "./cycles.js";
+import * as S from "./stockage-v2.js";
+import { vide } from "./migration.js";
+import { VISUELS, visuel, simple } from "./visuels.js";
+import { lireListe, MAX_LISTE } from "./liste.js";
+
+const page = document.getElementById("page"), onglets = document.getElementById("onglets"), boite = document.getElementById("boite"), message = document.getElementById("message");
+const sur = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), typo = h => h.replace(/ ([;:?!»])/g, "\u202f$1").replace(/« /g, "«\u202f");
+const s = (n, mot) => `${n} ${mot.split(" ").map(m => m + (n > 1 ? "s" : "")).join(" ")}`;
+const aujourdhui = () => R.cleJour(new Date()), jourVu = () => (hier ? R.decaler(aujourdhui(), -1) : aujourdhui());
+const dateLongue = j => R.dateDe(j).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+const JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"], LETTRES = ["L", "M", "M", "J", "V", "S", "D"];
+const dessin = (x, c = "") => `<svg class="icone ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${x}"/></svg>`;
+const I = { retour: dessin("M15 5l-7 7 7 7"), suite: dessin("M9 5l7 7-7 7"), fait: dessin("M5 12.5l4.5 4.5L19 7.5"), plus: dessin("M12 5v14M5 12h14") };
+const image = id => `<img class="visuel" src="images/visuels/${id}.webp" alt="" width="168" height="168" decoding="async">`, medaillon = h => `<span class="medaillon">${image(visuel(h))}</span>`;
+const parole = v => `<figure class="parole"><blockquote>« ${v.texte} »</blockquote><figcaption>${v.ref}</figcaption></figure>`;
+const nomDomaine = id => (id ? d.domaines[id] || C.DOMAINES_RPG.find(x => x.id === id).nom : "À classer");
+const rythme = ({ rythme: r }) => { if (!r) return "Sans rythme"; if (r.genre === "semaine") return `${r.fois} fois par semaine`; const j = r.jours.join(""); return j === "0123456" ? "Tous les jours" : j === "01234" ? "Du lundi au vendredi" : j === "56" ? "Le week-end" : "Le " + r.jours.map(x => JOURS[x]).join(", "); };
+const grille = choisi => `<div class="grille" role="radiogroup" aria-label="Visuels">${Object.entries(VISUELS).map(([k, x]) => `<label title="${x.nom}"><input type="radio" name="visuel" value="${k}" ${k === choisi ? "checked" : ""}>${image(k)}<span class="lecteur">${x.nom}</span></label>`).join("")}</div>`;
+const doux = () => d.reglages.mouvementReduit || matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+let minuterie; const taire = () => message.classList.remove("visible", "action");
+function dire(texte, action) { // action : { nom, faire }
+  message.textContent = typo(texte);
+  if (action) { const b = Object.assign(document.createElement("button"), { textContent: action.nom }); b.onclick = () => { taire(); action.faire(); }; message.append(b); }
+  message.classList.add("visible"); message.classList.toggle("action", !!action); clearTimeout(minuterie); minuterie = setTimeout(taire, action ? 8000 : 3500);
+}
+
+/* ---------- Données ---------- */
+
+// Si le navigateur interdit le stockage, on travaille en mémoire et on le dit.
+const memoire = () => { const m = new Map(); return { provisoire: true, getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
+let stock = (() => { try { localStorage.getItem("essai"); return localStorage; } catch { return memoire(); } })();
+let d = vide(), panne = null, arrivee = null, hier = false, jourAffiche = aujourdhui(), neuve = null;
+function charger() { const o = S.ouvrir(stock); panne = o.etat === "erreur" ? o : null; if (panne) return; d = o.donnees; if (o.etat === "migre") arrivee = o.bilan; if (o.nouveauxEnV1) S.rattraper(stock, d); }
+const garder = () => { const ok = S.garder(stock, d) && !stock.provisoire; if (!ok) dire("Ce navigateur refuse la sauvegarde. Tes changements seront perdus à la fermeture."); return ok; };
+const de = statut => d.habitudes.filter(h => h.statut === statut), aClasser = () => d.habitudes.filter(h => !h.domaine), fait = (id, j) => d.faits[j]?.[id];
+
+/* ---------- Aujourd'hui ---------- */
+
+// Le jour où la septième pierre est posée, on garde les sept pierres à l'écran. Le cycle suivant s'ouvre le lendemain.
+function etat(h, jour) { const c = C.cyclesDe(d.faits, h.id), plein = !!fait(h.id, jour) && c.pierres === 0 && c.cycles.length > 0; return { ...c, plein, n: plein ? 7 : c.pierres }; }
+const rangee = (e, neuf) => `<span class="rangee ${e.plein ? "pleine" : e.n === 6 ? "presque" : ""}" role="img" aria-label="${s(e.n, "pierre")} sur 7">${[1, 2, 3, 4, 5, 6, 7].map(i => `<i class="${i <= e.n ? "posee" : ""} ${i === 7 ? "or" : ""} ${neuf && i === e.n ? "neuve" : ""}"></i>`).join("")}</span>`;
+function carte(h, jour) {
+  const f = fait(h.id, jour), e = etat(h, jour), sem = h.rythme.genre === "semaine";
+  const detail = [f?.type === "courte" ? "Version courte faite" : "", h.mode === "remplacer" && h.alternative && !f ? `À la place : ${sur(h.alternative)}` : "", sem ? `${R.foisCetteSemaine(d.faits, h.id, jour)} sur ${h.rythme.fois} cette semaine` : ""].filter(Boolean).join(". ");
+  return `<li class="hab ${f ? "faite" : ""} ${neuve === h.id && e.plein ? "fete" : ""}" data-hab="${h.id}">${medaillon(h)}<div class="corps"><div class="ligne"><button class="nom" data-faire="fiche" data-id="${h.id}"><span>${sur(h.nom)}⁠${I.suite}</span></button><b class="compte" aria-hidden="true">${e.n}/7</b></div>${rangee(e, neuve === h.id)}${detail ? `<small>${detail}</small>` : ""}</div>
+<button class="valider" data-faire="valider" data-id="${h.id}" aria-pressed="${!!f}" aria-label="${sur(h.nom)}, ${hier ? "fait hier" : "fait aujourd’hui"}"><i>${I.fait}</i></button>${!f && h.courte ? `<button class="courte" data-faire="courte" data-id="${h.id}"><span>Ou juste : ${sur(h.courte)}</span></button>` : ""}</li>`;
+}
+const retourSemence = () => { try { return sessionStorage.getItem("semence") ? `<a class="semence" href="../">${I.retour}Semence</a>` : ""; } catch { return ""; } };
+const devise = t => `<p class="devise"><span>${t}</span></p>`;
+
+function accueil() {
+  const jour = jourVu(), actives = de("active"), dues = actives.filter(h => R.aFaire(h, d.faits, jour)), autres = actives.filter(h => !dues.includes(h)), faites = dues.filter(h => fait(h.id, jour)).length, reste = aClasser().length;
+  const absent = !hier && actives.length && R.absence(d.faits, jour) >= 3 && d.retourVu !== jour, L = Object.keys(d.faits[jour] || {}).length;
+  page.style.setProperty("--lueur", Math.min(1, .45 + L * .11).toFixed(2));
+  return `${retourSemence()}<header class="tete"><div><h1 tabindex="-1">${hier ? "Hier" : "Aujourd’hui"}</h1><p class="date">${dateLongue(jour)}${dues.length ? `, ${faites} sur ${dues.length}` : ""}</p></div><button class="rond" data-faire="ajouter" aria-label="Ajouter une habitude">${I.plus}</button></header>
+${devise(hier ? "Un oubli se rattrape." : SOUS_TITRE)}
+${absent ? `<section class="carte-v2 pile retour" aria-labelledby="t-retour"><h2 id="t-retour">Toutes tes pierres sont toujours là</h2><p>On reprend ? Une seule version courte suffit.</p><details class="aide"><summary>Qu’est-ce qui a coincé ?</summary><div class="puces" role="group" aria-label="Ce qui a coincé">${OBSTACLES.map(([n], i) => `<button data-faire="obstacle" data-id="${i}">${n}</button>`).join("")}</div><p class="conseil" aria-live="polite" hidden></p></details><button class="lien" data-faire="vu">Reprendre</button></section>` : ""}
+${dues.length ? `<ul class="habs">${dues.map(h => carte(h, jour)).join("")}</ul>` : actives.length ? `<p class="repos">Rien de prévu. Le repos compte aussi.</p>` : `<section class="carte-v2 pile debut-v2">${rangee({ n: 3 })}<h2>${d.habitudes.length ? "Aucune habitude en cours" : "Bienvenue dans Sept Fois"}</h2><p>Chaque fois que tu agis, une pierre se pose. Sept pierres forment un cycle, et rien ne se perd.</p><button class="bouton" data-faire="creer">Créer ma première habitude</button><a class="bouton second" href="#habitudes">Choisir parmi des idées</a></section>`}
+${dues.length && faites === dues.length ? `<p class="fini">Tout est fait. Tu peux t’arrêter là.</p>` : ""}
+${autres.length ? `<details class="autres"><summary>Pas prévues ${hier ? "ce jour-là" : "aujourd’hui"} (${autres.length})</summary><ul class="habs">${autres.map(h => carte(h, jour)).join("")}</ul></details>` : ""}
+${actives.length ? `<div class="outils"><button class="lien" data-faire="hier">${hier ? "Revenir à aujourd’hui" : "Cocher pour hier"}</button><a class="lien" href="#habitudes">Mes habitudes</a></div>` : ""}
+${reste ? `<button class="ranger" data-faire="classer"><span><b>${s(reste, "habitude")} à classer</b><small>Choisis leur domaine quand tu veux. Leurs cycles comptent déjà.</small></span>${I.suite}</button>` : ""}
+<section class="verset"><p class="voix">Texte biblique</p>${parole(DU_JOUR[R.jourSemaine(aujourdhui())])}</section>`;
+}
+
+/* ---------- Mes habitudes ---------- */
+
+function habitudes() {
+  const prise = q => d.habitudes.some(h => h.statut !== "archivee" && simple(h.nom) === simple(q.nom));
+  const bloc = (titre, statut, note) => { const L = de(statut); return L.length ? `<section class="groupe pile"><h2>${titre}</h2>${note ? `<p class="petit">${note}</p>` : ""}<ul class="liste-v2">${L.map(h => { const c = C.cyclesDe(d.faits, h.id); return `<li><button data-faire="fiche" data-id="${h.id}">${medaillon(h)}<span><b>${sur(h.nom)}</b><small>${[nomDomaine(h.domaine), statut === "active" ? rythme(h).toLowerCase() : "", c.cycles.length ? s(c.cycles.length, "cycle") : ""].filter(Boolean).join(", ")}</small></span>${I.suite}</button></li>`; }).join("")}</ul></section>` : ""; };
+  return `<a class="semence" href="#accueil">${I.retour}Aujourd’hui</a><header class="tete"><h1 tabindex="-1">Mes habitudes</h1><button class="rond" data-faire="ajouter" aria-label="Ajouter une habitude">${I.plus}</button></header>${devise("Rien de ce que tu as fait ne se perd.")}
+${bloc("En cours", "active")}${bloc("En pause", "pause")}${bloc("Mes acquis", "acquise", "Ce que tu fais maintenant sans y penser.")}${bloc("Archives", "archivee", "Leurs cycles comptent toujours.")}
+<section class="groupe pile"><h2 id="t-idees">Des idées</h2><p>Touche pour ajouter, touche encore pour retirer. Une à trois suffisent pour commencer.</p><div class="idees" role="group" aria-labelledby="t-idees">${IDEES.map((q, i) => `<label><input type="checkbox" name="idee" value="${i}" ${prise(q) ? "checked" : ""}>${image(visuel(q))}<span><b>${q.nom}</b><small>${rythme(q)}</small></span><i>${I.fait}</i></label>`).join("")}</div></section>`;
+}
+
+const chantier = (titre, quoi) => () => `<header class="tete"><h1 tabindex="-1">${titre}</h1></header>${devise("En préparation")}<section class="carte-v2 pile"><h2>${s(C.profil(d).general.cycles, "cycle terminé")}</h2><p>${quoi}</p></section>`;
+const erreur = () => `<header class="tete"><h1 tabindex="-1">Un souci de lecture</h1></header><section class="carte-v2 pile"><h2>Rien n’a été effacé</h2><p>${panne.message}</p><button class="bouton" data-faire="reessayer">Réessayer</button><button class="bouton second" data-faire="secours">Garder une copie de secours</button></section>`;
+
+/* ---------- Affichage ---------- */
+
+const PAGES = { accueil: ["Aujourd’hui", accueil, "M5 6h14v14H5zM5 10.5h14M9 3.5v4M15 3.5v4"], profil: ["Mon profil", chantier("Mon profil", "Ton personnage, ton niveau et tes six domaines arrivent ici à une prochaine étape."), "M12 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 20c.6-4 3.3-6 7-6s6.4 2 7 6"], progression: ["Progression", chantier("Ma progression", "Tes arbres, ton calendrier et ton bilan annuel arrivent ici à une prochaine étape."), "M6 20v-6M12 20V9M18 20V4"], habitudes: ["Mes habitudes", habitudes] };
+const lieu = () => { const h = location.hash.slice(1); return PAGES[h] ? h : "accueil"; };
+let premiere = true;
+function afficher(sansBouger = false) {
+  if (jourAffiche !== aujourdhui()) { jourAffiche = aujourdhui(); hier = false; }
+  const l = lieu(), ouvert = sansBouger && !!page.querySelector("details.autres[open]");
+  page.innerHTML = typo(panne ? erreur() : PAGES[l][1]()); page.className = `v2 page-${l}`; document.body.classList.toggle("doux", doux()); neuve = null;
+  if (ouvert) page.querySelector("details.autres")?.setAttribute("open", "");
+  for (const a of onglets.children) a.getAttribute("href") === "#" + (l === "habitudes" ? "accueil" : l) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+  document.title = l === "accueil" ? "Sept Fois" : `${PAGES[l][0]}, Sept Fois`;
+  if (!sansBouger) { void page.offsetWidth; page.classList.add("arrivee"); scrollTo(0, 0); if (!premiere) page.querySelector("h1")?.focus({ preventScroll: true }); }
+  premiere = false;
+}
+
+/* ---------- Fenêtres ---------- */
+
+const ouvrir = html => { taire(); boite.innerHTML = typo(html); boite.returnValue = ""; boite.showModal(); boite.scrollTop = 0; return new Promise(r => boite.addEventListener("close", () => r(boite.returnValue), { once: true })); };
+const demander = ({ titre, texte, oui }) => ouvrir(`<form method="dialog" class="pile"><h2>${titre}</h2><p>${texte}</p><button class="bouton" value="oui">${oui}</button><button class="bouton second" value="non" autofocus>Annuler</button></form>`).then(r => r === "oui");
+const choixDomaine = (nom, choisi, rien) => `<select name="${nom}"><option value="">${rien}</option>${C.DOMAINES_RPG.map(x => `<option value="${x.id}" ${x.id === choisi ? "selected" : ""}>${sur(nomDomaine(x.id))}</option>`).join("")}</select>`;
+
+async function fiche(id) {
+  const h = S.trouver(d, id); if (!h) return; const e = etat(h, jourVu()), derniers = C.faitsDe(d.faits, id).slice(-5).reverse(), vive = h.statut === "active";
+  const infos = [["Je veux", h.objectif], ["À la place", h.alternative], ["Pourquoi", h.raison], ["Quand", h.declencheur], ["Version courte", h.courte]].filter(x => x[1]);
+  const r = await ouvrir(`<form method="dialog" class="pile fiche-v2"><header>${medaillon(h)}<div><h2>${sur(h.nom)}</h2><p class="petit">${sur(nomDomaine(h.domaine))}. ${{ active: rythme(h), pause: "En pause", acquise: "Dans mes acquis", archivee: "Archivée" }[h.statut]}</p></div></header>${rangee(e)}
+<p class="bilan-v2"><span><b>${e.actions}</b> ${e.actions > 1 ? "actions" : "action"}</span><span><b>${e.cycles.length}</b> ${e.cycles.length > 1 ? "cycles terminés" : "cycle terminé"}</span></p>
+${infos.length ? `<dl>${infos.map(([k, v]) => `<div><dt>${k}</dt><dd>${sur(v)}</dd></div>`).join("")}</dl>` : ""}
+${derniers.length ? `<details class="aide"><summary>Les dernières fois</summary><ul class="fois">${derniers.map(f => `<li><span>${dateLongue(f.jour)}</span><small>${f.type === "courte" ? "Version courte" : ""}</small></li>`).join("")}</ul></details>` : ""}
+${vive ? `<button class="bouton" value="modifier">Modifier</button><div class="liens"><button class="lien" value="pause">Mettre en pause</button><button class="lien" value="acquise">C’est devenu naturel</button><button class="lien" value="retirer">Retirer</button></div>` : `<button class="bouton" value="active">Reprendre cette habitude</button>${h.statut === "archivee" ? "" : `<div class="liens"><button class="lien" value="modifier">Modifier</button><button class="lien" value="retirer">Retirer</button></div>`}`}
+<button class="bouton second" value="non" autofocus>Fermer</button></form>`);
+  if (r === "modifier") return modifier(id);
+  if (r === "retirer") return retirer([id]);
+  if (["pause", "acquise", "active"].includes(r)) { const avant = h.statut; S.changerStatut(d, id, r); afficher(true); if (garder()) dire({ pause: "En pause. Tes pierres t’attendent.", acquise: "Dans tes acquis. Belle étape.", active: "De retour dans ta journée." }[r], { nom: "Annuler", faire: () => { S.changerStatut(d, id, avant); garder(); afficher(true); } }); }
+}
+async function modifier(id, champ) {
+  const h = S.trouver(d, id), avant = h.domaine, supposee = h.aConfirmer, r = await formulaire(h, champ); if (!r) return;
+  const n = S.ecrireHabitude(d, { ...h, ...r }); let note = "Habitude modifiée.";
+  if (n.domaine && n.domaine !== avant && (!avant || supposee)) S.classerHistorique(d, id, n.domaine);
+  else if (n.domaine !== avant && etat(n, "").pierres) note = "Modifiée. Le nouveau domaine comptera au prochain cycle.";
+  afficher(true); garder() && dire(note);
+}
+function retirer(ids, texte = "Retirée. Tes pierres restent comptées.") { const L = ids.map(i => S.retirer(d, i)).filter(Boolean); afficher(true); if (garder()) dire(texte, { nom: "Annuler", faire: () => { for (const f of L.reverse()) f(); garder(); afficher(true); } }); }
+
+// Un seul formulaire, court : le nécessaire d'abord, les questions qui aident ensuite, toutes facultatives.
+async function formulaire(h, champ) {
+  const v = h || { nom: "", courte: "", visuel: "", domaine: null, mode: "construire", raison: "", declencheur: "", alternative: "", objectif: "", rythme: { genre: "jours", jours: [0, 1, 2, 3, 4, 5, 6] } }, sem = v.rythme?.genre === "semaine", jours = sem ? [0, 1, 2, 3, 4, 5, 6] : v.rythme?.jours || [0, 1, 2, 3, 4, 5, 6];
+  const mot = (nom, titre, max, si = "") => `<label class="case" ${si ? `data-si="${si}"` : ""}><span>${titre}</span><input name="${nom}" maxlength="${max}" autocomplete="off" value="${sur(v[nom] || "")}"></label>`;
+  const p = ouvrir(`<form method="dialog" class="pile fiche"><h2>${h ? "Modifier l’habitude" : "Nouvelle habitude"}</h2>
+<fieldset class="choix modes"><legend class="lecteur">Ce que je veux</legend>${[["construire", "Construire", "une bonne habitude"], ["remplacer", "Remplacer", "ce que je veux réduire"]].map(([k, t, u]) => `<label><input type="radio" name="mode" value="${k}" ${v.mode === k ? "checked" : ""}><span><b>${t}</b><small>${u}</small></span></label>`).join("")}</fieldset>
+<label class="case"><span data-titre></span><input name="nom" maxlength="60" required autocomplete="off" value="${sur(v.nom)}"></label>${mot("alternative", "Ce que je ferai à la place", 120, "remplacer")}${mot("courte", "Version courte, pour les jours difficiles", 60)}
+<fieldset class="choix"><legend>Rythme</legend><label><input type="radio" name="genre" value="jours" ${sem ? "" : "checked"}><span>Certains jours</span></label><label><input type="radio" name="genre" value="semaine" ${sem ? "checked" : ""}><span>Fois par semaine</span></label></fieldset>
+<fieldset class="choix jours" data-si="jours"><legend class="lecteur">Jours</legend>${LETTRES.map((t, i) => `<label><input type="checkbox" name="jour" value="${i}" ${jours.includes(i) ? "checked" : ""}><span aria-hidden="true">${t}</span><span class="lecteur">${JOURS[i]}</span></label>`).join("")}</fieldset>
+<fieldset class="choix jours" data-si="semaine"><legend class="lecteur">Nombre de fois par semaine</legend>${[1, 2, 3, 4, 5, 6].map(n => `<label><input type="radio" name="fois" value="${n}" ${(sem ? v.rythme.fois : 2) === n ? "checked" : ""}><span>${n}</span></label>`).join("")}</fieldset>
+<label class="case"><span>Domaine</span>${choixDomaine("domaine", v.domaine, "À classer plus tard")}</label>
+<details class="choisir"><summary>${image(visuel(v))}<span>Changer le visuel</span></summary>${grille(v.visuel)}</details>
+<details class="aide" ${["raison", "declencheur", "objectif"].some(k => v[k]) ? "open" : ""}><summary>M’aider à tenir (facultatif)</summary><div class="pile">${mot("declencheur", "Quand, où, ou après quoi ?", 200)}${mot("raison", "Pourquoi c’est important pour moi ?", 300)}${mot("objectif", "À quoi verrai-je que c’est réussi ?", 120, "remplacer")}</div></details>
+<button class="bouton" value="oui">Enregistrer</button><button class="bouton second" value="non" formnovalidate>Annuler</button></form>`);
+  const f = boite.querySelector("form"), e = f.elements; let choisi = !!v.domaine;
+  const ajuster = () => {
+    const m = e.mode.value, x = EXEMPLES[m]; for (const b of f.querySelectorAll("[data-si]")) b.hidden = ![m, e.genre.value].includes(b.dataset.si);
+    f.querySelector("[data-titre]").textContent = m === "remplacer" ? "Ce que je veux réduire ou arrêter" : "Ce que je veux faire"; for (const k of ["nom", "courte", "declencheur", "raison", "objectif", "alternative"]) e[k].placeholder = x[k] ? `Ex. : ${x[k]}` : "";
+    const q = lireListe(e.nom.value).quetes[0]; if (!choisi) e.domaine.value = (q && domainePropose(q)) || "";
+    f.querySelector("summary .visuel").src = `images/visuels/${visuel({ nom: e.nom.value, visuel: e.visuel.value })}.webp`;
+  };
+  f.addEventListener("input", ajuster); f.addEventListener("change", x => { if (x.target.name === "domaine") choisi = true; if (x.target.name === "visuel") f.querySelector(".choisir").open = false; ajuster(); }); ajuster();
+  if (champ) { const c = e[champ]; const t = c.closest("details"); if (t) t.open = true; c.focus(); }
+  if (await p !== "oui" || !e.nom.value.trim()) return null; const val = k => e[k].value, m = val("mode");
+  return { nom: val("nom"), courte: val("courte"), domaine: val("domaine") || null, visuel: val("visuel"), mode: m, raison: val("raison"), declencheur: val("declencheur"), alternative: m === "remplacer" ? val("alternative") : "", objectif: m === "remplacer" ? val("objectif") : "", rythme: val("genre") === "semaine" ? { genre: "semaine", fois: +val("fois") } : { genre: "jours", jours: [...e.jour].filter(c => c.checked).map(c => +c.value) } };
+}
+
+const depuis = q => ({ nom: q.nom, courte: q.courte, visuel: q.visuel || "", rythme: q.rythme, domaine: domainePropose(q) });
+async function plusieurs() {
+  let texte = "", note = "";
+  for (;;) {
+    const p = ouvrir(`<form method="dialog" class="pile fiche"><h2>Ajouter plusieurs habitudes</h2>${note ? `<p class="fini" role="alert">${note}</p>` : ""}<label class="case"><span>Colle ta liste, une habitude par ligne</span><textarea name="liste" rows="6" maxlength="6000" required placeholder="Boire de l’eau&#10;Courir 3 fois par semaine&#10;Appeler maman le dimanche">${sur(texte)}</textarea></label><button class="bouton" value="voir">Voir l’aperçu</button>
+<fieldset class="groupes"><legend>Ou pars d’un groupe</legend>${GROUPES.map((g, i) => `<button value="${i}" formnovalidate>${image(g.visuel)}${g.nom}</button>`).join("")}</fieldset>
+<details class="aide"><summary>Faire ma liste avec une IA</summary><p>Copie cette consigne dans ton IA, réponds à ses questions, puis colle sa liste ici.</p><textarea name="consigne" rows="5" readonly aria-label="Consigne pour une IA">${CONSIGNE_V2}</textarea><button type="button" class="bouton second" data-copier>Copier la consigne</button></details><button class="bouton second" value="non" formnovalidate>Annuler</button></form>`), e = boite.querySelector("form").elements;
+    boite.querySelector("[data-copier]").onclick = async x => { const b = x.currentTarget; try { await navigator.clipboard.writeText(CONSIGNE_V2); b.textContent = "Consigne copiée"; } catch { e.consigne.focus(); e.consigne.select(); b.textContent = "Sélectionnée : touche Copier"; } };
+    const r = await p; texte = e.liste.value; if (r !== "voir" && !GROUPES[r]) return [];
+    const lot = lireListe(GROUPES[r]?.quetes || texte, d.habitudes.filter(h => h.statut !== "archivee").map(h => h.nom));
+    if (!lot.quetes.length) { note = lot.doublons ? "Ces habitudes sont déjà dans ta liste." : "Je n’ai trouvé aucune habitude. Écris-en une par ligne."; continue; }
+    note = ""; const L = await verifier(lot); if (L) return L;
+  }
+}
+async function verifier({ quetes, doublons, trop }) { // les habitudes ajoutées, [] si on annule, null pour revenir à la liste
+  const Q = quetes.map(depuis), mis = [doublons ? `${s(doublons, "doublon")} de côté.` : "", trop ? `${MAX_LISTE} habitudes au maximum à la fois : ${trop} en trop.` : ""].filter(Boolean).join(" ");
+  const p = ouvrir(`<form method="dialog" class="pile fiche apercu"><h2>${Q.length > 1 ? "Vérifie tes habitudes" : "Vérifie ton habitude"}</h2><p>Décoche ce qui peut attendre. Touche un visuel pour le changer.${mis ? " " + mis : ""}</p><ul class="lot">${Q.map((q, i) => `<li><button type="button" class="changer" data-i="${i}" aria-expanded="false" aria-label="Changer le visuel de ${sur(q.nom)}">${image(visuel(q))}</button><label><span><b>${sur(q.nom)}</b><small>${rythme(q)}, ${nomDomaine(q.domaine).toLowerCase()}</small></span><input type="checkbox" name="garde" value="${i}" checked><i>${I.fait}</i></label></li>`).join("")}</ul><p class="petit conseil" aria-live="polite"></p><button class="bouton" value="oui"></button><button class="bouton second" value="retour">Revenir à la liste</button><button class="lien" value="non">Annuler</button></form>`);
+  const f = boite.querySelector("form"), gardees = () => [...f.querySelectorAll('[name="garde"]:checked')].map(c => Q[c.value]);
+  const compter = () => { const n = gardees().length, b = f.querySelector('[value="oui"]'); b.disabled = !n; b.textContent = n ? `Ajouter ${s(n, "habitude")}` : "Rien à ajouter"; f.querySelector(".conseil").textContent = n > 3 ? "Trois nouvelles habitudes à la fois, c’est souvent plus facile à tenir. Tu pourras ajouter les autres plus tard." : ""; };
+  const fermer = () => { f.querySelector(".grille")?.remove(); f.querySelector('[aria-expanded="true"]')?.setAttribute("aria-expanded", "false"); };
+  f.addEventListener("click", x => { const b = x.target.closest(".changer"); if (!b) return; const ouvert = b.getAttribute("aria-expanded") === "true"; fermer(); if (!ouvert) { b.setAttribute("aria-expanded", "true"); b.parentElement.insertAdjacentHTML("beforeend", grille(visuel(Q[b.dataset.i]))); } });
+  f.addEventListener("change", x => { if (x.target.name === "visuel") { const b = f.querySelector('[aria-expanded="true"]'); Q[b.dataset.i].visuel = x.target.value; b.querySelector("img").src = `images/visuels/${x.target.value}.webp`; fermer(); b.focus(); } compter(); });
+  compter(); const r = await p; return r === "retour" ? null : r === "oui" ? gardees().map(q => S.ecrireHabitude(d, q)) : [];
+}
+
+async function classer() {
+  const L = aClasser(); if (!L.length) return;
+  const p = ouvrir(`<form method="dialog" class="pile fiche"><h2>Dans quel domaine ?</h2><p>Leurs cycles comptent déjà. Le domaine sert seulement à les ranger dans ton profil.</p>${L.map(h => `<label class="case"><span>${sur(h.nom)}</span>${choixDomaine(h.id, null, "Plus tard")}</label>`).join("")}<button class="bouton" value="oui">Enregistrer</button><button class="bouton second" value="non">Plus tard</button></form>`), f = boite.querySelector("form");
+  if (await p !== "oui") return; let n = 0; for (const h of L) { const x = f.querySelector(`[name="${h.id}"]`).value; if (x && S.classerHistorique(d, h.id, x)) n++; }
+  afficher(true); garder() && dire(n ? `${s(n, "habitude classée")}.` : "Rien de changé.");
+}
+// Une seule fois, au passage de l'ancienne version : ce qui est repris, et pourquoi le numéro de niveau change.
+async function accueillir() {
+  const b = arrivee; arrivee = null; if (!b.faits && !d.habitudes.length) return;
+  await ouvrir(`<form method="dialog" class="pile"><h2>Tout est là</h2><p>Sept Fois a changé. Tes ${s(b.faits, "action")} sont ${b.faits > 1 ? "reprises" : "reprise"}, une par une : cela fait déjà <b>${s(b.nouveau.cycles, "cycle terminé")}</b>.</p>${rangee({ n: 7, plein: true })}<p>Avant, l’application comptait des points. Maintenant, faire sept fois la même habitude termine un cycle. C’est tout.</p><p class="petit">Le numéro de ton niveau peut donc changer. L’ancien (niveau ${b.ancien.niveau}, « ${b.ancien.titre} », ${b.ancien.xp} points) est gardé, avec tes tenues, tes décors et tes récompenses.</p><button class="bouton" value="oui">Continuer</button></form>`);
+  if (b.habitudesAClasser) await classer();
+}
+
+/* ---------- Actions ---------- */
+
+function poser(id, type) {
+  const r = S.poser(d, id, jourVu(), type); if (!r) return afficher(); neuve = r.nouveau ? id : null; const haut = page.querySelector(`[data-hab="${id}"]`)?.getBoundingClientRect().top; afficher(true);
+  const li = page.querySelector(`[data-hab="${id}"]`); if (li && haut !== undefined) scrollBy(0, li.getBoundingClientRect().top - haut); li?.querySelector(".valider").focus({ preventScroll: true });
+  if (!garder()) return; if (r.nouveau && d.reglages.vibrations) navigator.vibrate?.(r.cycleClos ? [18, 60, 18, 60, 40] : 14); navigator.storage?.persist?.().catch(() => {});
+  if (r.cycleClos) dire("Septième pierre. Un cycle de plus.", { nom: "Faire le point", faire: () => point(id) });
+}
+async function point(id) {
+  const h = S.trouver(d, id), r = await ouvrir(`<form method="dialog" class="pile"><h2>Où en es-tu ?</h2><p>Sept fois « ${sur(h.nom)} ». Comment tu le vis ?</p><button class="bouton second" value="naturel">Ça devient naturel</button><button class="bouton second" value="vient">Ça vient, je continue</button><button class="bouton second" value="dur">C’est encore difficile</button><button class="lien" value="non">Passer</button></form>`);
+  if (r === "vient") dire("Continue à ton rythme.");
+  if (r === "dur") return modifier(id, "courte");
+  if (r === "naturel" && await demander({ titre: "La ranger dans tes acquis ?", texte: "Elle quitte ta liste du jour. Tes cycles restent, et tu peux la reprendre quand tu veux.", oui: "Ranger dans mes acquis" })) { S.changerStatut(d, id, "acquise"); afficher(true); garder() && dire("Dans tes acquis. Belle étape."); }
+}
+const faire = {
+  async valider(id) {
+    const j = jourVu(); if (!fait(id, j)) return poser(id, "normale");
+    if (S.annulationDefaitUnCycle(d, id) && !await demander({ titre: "Retirer cette pierre ?", texte: "C’est elle qui terminait le cycle. Il se rouvrira avec six pierres, et tu pourras la reposer.", oui: "Retirer la pierre" })) return;
+    S.annuler(d, id, j); afficher(true); garder(); page.querySelector(`.valider[data-id="${id}"]`)?.focus({ preventScroll: true });
+  },
+  courte: id => poser(id, "courte"), fiche, classer,
+  hier() { hier = !hier; afficher(); }, vu() { d.retourVu = aujourdhui(); garder(); afficher(true); },
+  obstacle(i, b) { for (const x of b.parentElement.children) x.removeAttribute("aria-pressed"); b.setAttribute("aria-pressed", "true"); const p = page.querySelector(".retour .conseil"); p.hidden = false; p.textContent = typo(OBSTACLES[i][1]); const h = de("active"); if (h.length === 1) { const l = Object.assign(document.createElement("button"), { className: "lien", textContent: "Adapter mon habitude" }); l.onclick = () => modifier(h[0].id, OBSTACLES[i][2]); p.append(" ", l); } },
+  async ajouter() { const r = await ouvrir(`<form method="dialog" class="pile"><h2>Ajouter</h2><button class="bouton" value="creer">Créer une habitude</button><button class="bouton second" value="plusieurs">Coller une liste ou un groupe</button><button class="bouton second" value="idees">Choisir parmi des idées</button><button class="lien" value="non">Annuler</button></form>`); if (r === "idees") { if (lieu() !== "habitudes") location.hash = "habitudes"; setTimeout(() => document.getElementById("t-idees")?.scrollIntoView({ block: "start" }), 60); } else return faire[r]?.(); },
+  async creer() { const r = await formulaire(); if (r && S.ecrireHabitude(d, r)) { afficher(true); garder() && dire("Habitude ajoutée."); } },
+  async plusieurs() { const L = await plusieurs(); if (L.length) { afficher(true); garder() && dire(`${s(L.length, "habitude ajoutée")}.`, { nom: "Annuler", faire: () => { for (const h of L) S.retirer(d, h.id); garder(); afficher(true); } }); } },
+  reessayer() { charger(); afficher(); },
+  secours() { let t = {}; for (const k of [S.V1, S.V2]) t[k] = stock.getItem(k); const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([JSON.stringify(t)], { type: "application/json" })), download: "sept-fois-secours.json" }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+};
+page.addEventListener("click", e => { const b = e.target.closest("[data-faire]"); if (b) faire[b.dataset.faire](b.dataset.id, b); });
+page.addEventListener("change", e => {
+  if (e.target.name !== "idee") return; const { value, checked } = e.target, q = IDEES[value], ici = () => page.querySelector(`[name="idee"][value="${value}"]`), haut = ici().parentElement.getBoundingClientRect().top;
+  if (checked) { const vieille = d.habitudes.find(h => h.statut === "archivee" && simple(h.nom) === simple(q.nom)); if (vieille) S.changerStatut(d, vieille.id, "active"); const n = vieille || S.ecrireHabitude(d, depuis(q)); afficher(true); garder() && dire(vieille ? "De retour, avec ses pierres." : "Habitude ajoutée.", { nom: "Annuler", faire: () => { S.retirer(d, n.id); garder(); afficher(true); } }); }
+  else retirer(d.habitudes.filter(h => h.statut !== "archivee" && simple(h.nom) === simple(q.nom)).map(h => h.id));
+  scrollBy(0, ici().parentElement.getBoundingClientRect().top - haut); ici().focus({ preventScroll: true });
+});
+addEventListener("hashchange", () => { taire(); if (boite.open) boite.close(); hier = false; afficher(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && jourAffiche !== aujourdhui() && !boite.open) afficher(true); });
+addEventListener("storage", e => { if (e.key === S.V2 || e.key === null) { charger(); if (!boite.open) afficher(true); } });
+onglets.innerHTML = Object.entries(PAGES).filter(([, x]) => x[2]).map(([k, [t, , x]]) => `<a href="#${k}">${dessin(x)}${t}</a>`).join("");
+const demarrer = () => { charger(); afficher(); if (arrivee) accueillir(); };
+demarrer();

@@ -3,7 +3,10 @@
 import { cleJour, decaler, joursValides } from "./regles.js";
 import { cyclesDe, domaineConnu } from "./cycles.js";
 import { DonneesInvalides, estId, lireV2, migrer, objet, rythmeSur, texte, vide } from "./migration.js";
-export const V1 = "sept-fois:v1", V1_COPIE = "sept-fois:v1-copie", V2 = "sept-fois:v2", V2_COPIE = "sept-fois:v2-copie";
+export const V1 = "sept-fois:v1";
+export const V1_COPIE = "sept-fois:v1-copie";
+export const V2 = "sept-fois:v2";
+export const V2_COPIE = "sept-fois:v2-copie";
 export const TAILLE_MAX = 4_000_000; // caractères
 export const nouvelId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -59,8 +62,14 @@ export const annulationDefaitUnCycle = (d, id) => { const c = cyclesDe(d.faits, 
 export function annuler(d, id, jour) { const F = d.faits[jour]; if (!F || !Object.hasOwn(F, id)) return false; delete F[id]; if (!Object.keys(F).length) delete d.faits[jour]; return true; }
 export function ecrireHabitude(d, x) { // création ou modification ; l'historique déjà enregistré ne bouge pas
   if (!texte(x.nom, 60)) return null; const vieille = x.id ? trouver(d, x.id) : null, id = x.id || nouvelId(); if (!estId(id)) return null;
-  const h = { courte: "", domaine: null, aConfirmer: false, mode: "construire", raison: "", declencheur: "", alternative: "", rythme: rythmeSur({}), visuel: "", statut: "active", v1: null, ...vieille, ...x, id, nom: texte(x.nom, 60) };
+  const h = { courte: "", domaine: null, aConfirmer: false, mode: "construire", raison: "", declencheur: "", alternative: "", objectif: "", rythme: rythmeSur({}), visuel: "", statut: "active", v1: null, ...vieille, ...x, id, nom: texte(x.nom, 60) };
   const sure = lireV2({ version: 2, habitudes: [h], faits: {} }).donnees.habitudes[0]; vieille ? (d.habitudes[d.habitudes.indexOf(vieille)] = sure) : d.habitudes.push(sure); return sure;
+}
+// Retirer : une habitude déjà vécue part aux archives, une habitude jamais faite disparaît vraiment. Rend de quoi annuler.
+export function retirer(d, id) {
+  const h = trouver(d, id); if (!h) return null; const i = d.habitudes.indexOf(h), avant = h.statut;
+  if (Object.values(d.faits).some(F => Object.hasOwn(F, id))) { h.statut = "archivee"; return () => { const x = trouver(d, id); if (x) x.statut = avant; }; }
+  d.habitudes.splice(i, 1); return () => { if (!trouver(d, id)) d.habitudes.splice(i, 0, h); };
 }
 export function changerStatut(d, id, statut) { const h = trouver(d, id); if (!h || !["active", "pause", "archivee", "acquise"].includes(statut)) return false; h.statut = statut; if (statut === "active") h.rythme ??= rythmeSur({}); return true; }
 // Corrige le domaine du passé repris de la version 1, et de ce qui était encore à classer. Les autres faits gardent le leur.
