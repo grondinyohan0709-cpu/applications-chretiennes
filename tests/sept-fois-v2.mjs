@@ -30,6 +30,11 @@ const V2 = (...h) => { const d = M.vide(); for (const x of h) S.ecrireHabitude(d
 
 const cyclesFaux = n => { const d = V2(H("a")); for (let i = 0; i < n * 7; i++) (d.faits[R.decaler("2020-01-01", i)] ??= {}).a = { type: "normale", domaine: "physique", saisie: null, nom: "a" }; return d; };
 const essais = {
+  "restauration : l'ancien parcours est mis de côté, l'échange va et revient, et un manque de place ne change rien"() {
+    const s = (x => ({ m: x, plein: false, getItem: k => x.get(k) ?? null, setItem(k, v) { if (this.plein) throw new Error("plein"); x.set(k, v); }, removeItem: k => x.delete(k) }))(new Map()), a = cyclesFaux(1), b = cyclesFaux(3); a.copie = "2026-12-01"; S.garder(s, a); const brut = s.getItem(S.V2); assert.equal(M.lireV2(a).donnees.copie, "2026-12-01"); assert.equal(M.lireV2({ ...a, copie: "hier" }).donnees.copie, null);
+    s.plein = true; assert.equal(S.remplacer(s, b), false); assert.equal(s.getItem(S.V2), brut); s.plein = false; assert.equal(S.revenir(s), false);
+    assert(S.remplacer(s, b)); assert.equal(C.profil(S.ouvrir(s).donnees).general.cycles, 3); assert.equal(C.profil(S.avantRestauration(s)).general.cycles, 1); assert(S.revenir(s)); assert.equal(s.getItem(S.V2), brut); assert(S.revenir(s)); assert.equal(C.profil(S.ouvrir(s).donnees).general.cycles, 3); S.toutEffacer(s); assert.equal(s.m.size, 0);
+  },
   "pierres de mémoire et réflexions : une par fin de cycle, annulables, gardées à l'export et à la relecture"() {
     const d = cyclesFaux(1), j = "2020-01-07"; assert.equal(S.memoriser(d, "a", "hier", "x"), null); assert.equal(S.memoriser(d, "zz", j, "x"), null); S.memoriser(d, "a", j, "  Merci  "); S.memoriser(d, "a", j, "Merci encore"); assert.deepEqual(d.memoires.map(m => [m.habitude, m.jour, m.nom, m.texte]), [["a", j, d.habitudes[0].nom, "Merci encore"]]);
     const defaire = S.memoriser(d, "a", j, ""); assert.equal(d.memoires.length, 0); defaire(); d.reflexions.push({ id: "r1", jour: j, texte: "", fait: null, action: "Appeler", domaine: "relations" }); const x = S.preparerImport(S.exporter(d)).donnees; assert.deepEqual([x.memoires, x.reflexions], [d.memoires, d.reflexions]); assert.equal(C.profil(x).general.cycles, 1);

@@ -25,7 +25,7 @@ export const rythmeSur = r => {
   const jours = [0, 1, 2, 3, 4, 5, 6].filter(j => liste(r.jours).includes(j)); return { genre: "jours", jours: jours.length ? jours : [0, 1, 2, 3, 4, 5, 6] };
 };
 export const REGLAGES = { sons: true, vibrations: true, rayonnement: true, mouvementReduit: false };
-export const vide = () => ({ version: 2, migration: null, domaines: {}, habitudes: [], faits: {}, ancien: null, droits: { tenues: [1], decors: ["matin"], titres: [], collection: {}, aVoir: [] }, recompenses: [], distinctions: [], reflexions: [], memoires: [], perso: { teint: "hale", cheveux: "brun", decor: "matin", tenue: 0, apparence: "", lieu: "" }, reglages: { ...REGLAGES }, retourVu: "", installationVue: false });
+export const vide = () => ({ version: 2, migration: null, domaines: {}, habitudes: [], faits: {}, ancien: null, droits: { tenues: [1], decors: ["matin"], titres: [], collection: {}, aVoir: [] }, recompenses: [], distinctions: [], reflexions: [], memoires: [], perso: { teint: "hale", cheveux: "brun", decor: "matin", tenue: 0, apparence: "", lieu: "" }, reglages: { ...REGLAGES }, retourVu: "", installationVue: false, copie: null });
 
 export class DonneesInvalides extends Error {}
 
@@ -105,6 +105,6 @@ export function lireV2(x) {
   if (objet(x.perso)) v.perso = { teint: texte(x.perso.teint, 20) || "hale", cheveux: texte(x.perso.cheveux, 20) || "brun", decor: texte(x.perso.decor, 20) || "matin", tenue: entier(x.perso.tenue, 0, 99, 0), apparence: x.perso.apparence === "origine" || estPiece(x.perso.apparence) ? x.perso.apparence : "", lieu: estPiece(x.perso.lieu) ? x.perso.lieu : "" };
   if (objet(x.reglages)) for (const k of Object.keys(REGLAGES)) if (typeof x.reglages[k] === "boolean") v.reglages[k] = x.reglages[k];
   if (objet(x.migration)) v.migration = { de: 1, faits: entier(x.migration.faits, 0, 1e6, 0), rejets: entier(x.migration.rejets, 0, 1e6, 0) };
-  v.retourVu = texte(x.retourVu, 10); v.installationVue = x.installationVue === true;
+  v.retourVu = texte(x.retourVu, 10); v.installationVue = x.installationVue === true; if (joursValides(x.copie)) v.copie = x.copie; // jour de la dernière copie gardée
   return { donnees: v, rejets };
 }

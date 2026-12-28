@@ -7,6 +7,7 @@ export const V1 = "sept-fois:v1";
 export const V1_COPIE = "sept-fois:v1-copie";
 export const V2 = "sept-fois:v2";
 export const V2_COPIE = "sept-fois:v2-copie";
+export const V2_AVANT = "sept-fois:v2-avant"; // ce qu'il y avait juste avant une restauration
 export const TAILLE_MAX = 4_000_000; // caractères
 export const nouvelId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -46,7 +47,7 @@ export function rattraper(stock, d) { // rend le nombre d'éléments ajoutés, o
   if (!garder(stock, suite)) return -1; Object.assign(d, suite); ecrire(stock, V1_COPIE, brut); return ajoutes;
 }
 export function restaurerV1(stock) { const c = stock.getItem(V1_COPIE); return c !== null && ecrire(stock, V1, c); } // si la clé d'origine a disparu ou s'est abîmée
-export function toutEffacer(stock) { for (const k of [V2, V2_COPIE, V1_COPIE, V1]) stock.removeItem(k); } // V1 comprise, sinon tout reviendrait à la prochaine ouverture
+export function toutEffacer(stock) { for (const k of [V2, V2_COPIE, V2_AVANT, V1_COPIE, V1]) stock.removeItem(k); } // V1 comprise, sinon tout reviendrait à la prochaine ouverture
 
 /* Actions. Elles changent d et rendent ce qui s'est passé ; l'appelant garde ensuite. */
 export const trouver = (d, id) => d.habitudes.find(h => h.id === id);
@@ -95,4 +96,10 @@ export function preparerImport(contenu) { // lit et montre, sans rien remplacer
   if (b?.application === "sept-fois-2") { const r = lireV2(b); if (r.rejets) throw new DonneesInvalides("Ce fichier est abîmé."); return { version: 2, donnees: r.donnees }; }
   throw new DonneesInvalides("Ce fichier ne vient pas de Sept Fois.");
 }
-export const remplacer = (stock, d) => garder(stock, d); // après confirmation ; en cas d'échec, l'ancienne valeur reste en place
+// Après confirmation. Les données en place sont d'abord mises de côté ; si c'est impossible, on ne remplace rien.
+export function remplacer(stock, d) { const brut = stock.getItem(V2); return (brut === null || ecrire(stock, V2_AVANT, brut)) && garder(stock, d); }
+export function avantRestauration(stock) { try { return lireV2(JSON.parse(stock.getItem(V2_AVANT))).donnees; } catch { return null; } }
+export function revenir(stock) { // échange les deux : ce retour s'annule de la même façon
+  const avant = stock.getItem(V2_AVANT), brut = stock.getItem(V2); if (!avantRestauration(stock) || !ecrire(stock, V2, avant)) return false;
+  if (brut !== null && !ecrire(stock, V2_AVANT, brut)) { ecrire(stock, V2, brut); return false; } return true;
+}

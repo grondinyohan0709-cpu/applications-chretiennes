@@ -1,5 +1,5 @@
 // Sept Fois 2, écran Aujourd'hui et gestion des habitudes. En chantier : ouvert par v2.html, la version 1 reste dans app.js.
-import { IDEES, GROUPES, DU_JOUR, TENUES, TEINTS, CHEVEUX } from "./donnees.js";
+import { IDEES, GROUPES, DU_JOUR, VERSETS, TENUES, TEINTS, CHEVEUX } from "./donnees.js";
 import { accorder, aDroit, DISTINCTIONS, lieuChoisi, ORIGINE, prochain, tenuePortee } from "./acquis.js";
 import { COLLECTION, PAR_ID } from "./collections.js";
 import { medaille, radar } from "./dessins.js";
@@ -82,7 +82,7 @@ function profil() {
 ${P.aClasser ? `<button class="ranger" data-faire="${aClasser().length ? "classer" : "horsDomaine"}"><span><b>${s(P.aClasser, "cycle")} à classer</b><small>Ils comptent déjà dans ton niveau général.</small></span>${I.suite}</button>` : ""}
 <a class="vers-source" href="#source"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="rayons" d="M24 1v7M24 40v7M1 20h7M40 20h7M8 5l5 5M40 5l-5 5M8 36l5-5M40 36l-5-5"/><path class="croix" d="M21.5 11h5v7h7v5h-7v14h-5V23h-7v-5h7z"/></svg>La Source${I.suite}</a>
 ${cadeaux()}${suivante()}
-<nav class="suites" aria-label="Aller plus loin"><a href="#apparence">${image("tee-shirt-plie")}<span><b>Mon apparence</b><small>${compteDe("tenues")}, ${compteDe("decors")}</small></span>${I.suite}</a><a href="#recompenses">${image("cadeau")}<span><b>Mes récompenses</b><small>${s(d.distinctions.length, "distinction")}</small></span>${I.suite}</a></nav>`;
+<nav class="suites" aria-label="Aller plus loin"><a href="#apparence">${image("tee-shirt-plie")}<span><b>Mon apparence</b><small>${compteDe("tenues")}, ${compteDe("decors")}</small></span>${I.suite}</a><a href="#recompenses">${image("cadeau")}<span><b>Mes récompenses</b><small>${s(d.distinctions.length, "distinction")}</small></span>${I.suite}</a><a href="#donnees">${image("commode")}<span><b>Mes données</b><small>${derniereCopie()}</small></span>${I.suite}</a><a href="#reperes">${image("livre-ouvert")}<span><b>Repères</b><small>Les règles, et le droit de tomber</small></span>${I.suite}</a></nav>`;
 }
 // Une habitude dans son domaine : une branche, et un fruit à chaque seuil de cycles.
 const branche = (h, n) => { const suite = C.SEUILS.find(x => x > n); return `<li><button type="button" data-fermer="hab:${h.id}"><b>${sur(h.nom)}</b><span class="fruits" aria-hidden="true">${C.SEUILS.map(x => `<i class="${n >= x ? "mur" : x === suite ? "suivant" : ""}"><u>${x}</u></i>`).join("")}</span><small>${s(n, "cycle")}${suite ? `, prochain fruit à ${suite}` : ", tous les fruits sont mûrs"}</small></button></li>`; };
@@ -98,7 +98,7 @@ ${L.length ? `<ul class="branches">${L.map(([h, n]) => branche(h, n)).join("")}<
   const n = f.elements.nom.value.trim(); if (n && n !== origine) d.domaines[id] = n; else delete d.domaines[id]; afficher(true); garder() && dire("Nom enregistré."); page.querySelector(`.dom-${id}`)?.focus({ preventScroll: true });
 }
 async function reglages() {
-  const p = ouvrir(`<form method="dialog" class="pile"><h2>Réglages</h2><div class="reglages">${[["sons", "Sons", "Le bruit de la pierre"], ["vibrations", "Vibrations", "Si ton téléphone le permet"], ["rayonnement", "Rayonnement", "Une lumière après une pratique spirituelle"], ["mouvementReduit", "Moins d’animations", "Les pierres se posent sans mouvement"]].map(([k, t, u]) => `<label><span><b>${t}</b><small>${u}</small></span><input type="checkbox" name="${k}" ${d.reglages[k] ? "checked" : ""}><i></i></label>`).join("")}</div><button class="bouton" value="oui">Terminé</button></form>`);
+  const p = ouvrir(`<form method="dialog" class="pile"><h2>Réglages</h2><div class="reglages">${[["sons", "Sons", "Le bruit de la pierre"], ["vibrations", "Vibrations", "Si ton téléphone le permet"], ["rayonnement", "Rayonnement", "Une lumière après une pratique spirituelle"], ["mouvementReduit", "Moins d’animations", "Les pierres se posent sans mouvement"]].map(([k, t, u]) => `<label><span><b>${t}</b><small>${u}</small></span><input type="checkbox" name="${k}" ${d.reglages[k] ? "checked" : ""}><i></i></label>`).join("")}</div><a class="lien" href="#donnees">Mes données et leur copie</a><button class="bouton" value="oui">Terminé</button></form>`);
   boite.querySelector("form").addEventListener("change", e => { d.reglages[e.target.name] = e.target.checked; S.garder(stock, d); if (e.target.name === "sons" && e.target.checked) sonner(false, 0); });
   await p; afficher(true); garder(); page.querySelector('[data-faire="reglages"]')?.focus({ preventScroll: true });
 }
@@ -331,12 +331,68 @@ ${bloc("En cours", "active")}${bloc("En pause", "pause")}${bloc("Mes acquis", "a
 <section class="groupe pile"><h2 id="t-idees">Des idées</h2><p>Touche pour ajouter, touche encore pour retirer. Une à trois suffisent pour commencer.</p><div class="idees" role="group" aria-labelledby="t-idees">${IDEES.map((q, i) => `<label><input type="checkbox" name="idee" value="${i}" ${prise(q) ? "checked" : ""}>${image(visuel(q))}<span><b>${q.nom}</b><small>${rythme(q)}</small></span><i>${I.fait}</i></label>`).join("")}</div></section>`;
 }
 
-const erreur = () => `<header class="tete"><h1 tabindex="-1">Un souci de lecture</h1></header><section class="carte-v2 pile"><h2>Rien n’a été effacé</h2><p>${panne.message}</p><button class="bouton" data-faire="reessayer">Réessayer</button><button class="bouton second" data-faire="secours">Garder une copie de secours</button></section>`;
+const erreur = () => `<header class="tete"><h1 tabindex="-1">Un souci de lecture</h1></header><section class="carte-v2 pile"><h2>Rien n’a été effacé</h2><p>${panne.message}</p><button class="bouton" data-faire="reessayer">Réessayer</button><button class="bouton second" data-faire="secours">Garder une copie de secours</button><button class="lien" data-faire="importer">Restaurer une copie</button></section>`;
+
+/* ---------- Mes données ---------- */
+
+const installee = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true, iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let invitation = null; addEventListener("beforeinstallprompt", e => { e.preventDefault(); invitation = e; });
+const dateEntiere = j => `${dateCourte(j)} ${j.slice(0, 4)}`, derniereCopie = () => (d.copie ? `Dernière copie : ${dateEntiere(d.copie)}` : "Pas encore de copie");
+function resume(x) { const P = C.profil(x), J = Object.keys(x.faits).sort(); return { habitudes: x.habitudes.filter(h => h.statut !== "archivee").length, actions: P.habitudes.reduce((t, h) => t + h.actions, 0), cycles: P.general.cycles, dernier: J.at(-1) || null, vide: !x.habitudes.length && !J.length }; }
+const installation = () => (installee() ? "" : `<section class="carte-v2 pile installe"><h2>Installe l’application</h2><p>Dans le navigateur, le téléphone peut effacer les données d’un site que tu n’ouvres plus. Sur l’écran d’accueil, elles sont mieux protégées.</p>${iPhone ? `<ol><li>Ouvre cette page dans Safari.</li><li>Touche Partager (un carré avec une flèche vers le haut). Si tu ne le vois pas, touche d’abord « … ».</li><li>Choisis « Sur l’écran d’accueil », puis « Ajouter ».</li></ol>` : invitation ? `<button class="bouton second" data-faire="installer">Installer</button>` : `<p>Dans le menu de ton navigateur, choisis « Ajouter à l’écran d’accueil » ou « Installer ».</p>`}${d.habitudes.length ? `<p class="petit">Tu as déjà commencé ici ? Garde d’abord une copie, puis restaure-la dans l’application installée : sur iPhone, rien ne passe tout seul de l’une à l’autre.</p>` : ""}</section>`);
+function donnees() {
+  const r = resume(d), a = S.avantRestauration(stock), ra = a && resume(a);
+  return `${versProfil()}<header class="tete"><h1 tabindex="-1">Mes données</h1></header>${devise("Elles restent sur ton appareil.")}
+<section class="carte-v2 pile coffre"><dl class="contenu-copie">${[["habitude", r.habitudes], ["action", r.actions], ["cycle", r.cycles]].map(([m, n]) => `<div><dt>${m}${n > 1 ? "s" : ""}</dt><dd>${n}</dd></div>`).join("")}</dl><p class="petit">${derniereCopie()}</p><button class="bouton" data-faire="exporter" ${r.vide ? "disabled" : ""}>Garder une copie</button><button class="bouton second" data-faire="importer">Restaurer une copie</button><p class="petit">La copie est un fichier avec tout ton parcours, tes phrases personnelles comprises. Range-la dans un endroit à toi.</p></section>
+${ra && !ra.vide ? `<button class="ranger" data-faire="revenir"><span><b>Revenir à avant la restauration</b><small>${s(ra.habitudes, "habitude")}, ${s(ra.actions, "action")}</small></span>${I.suite}</button>` : ""}
+${installation()}
+<section class="groupe pile"><h2>Confidentialité</h2><p>Pas de compte, pas de publicité, pas de mesure d’audience. Rien de ce que tu écris n’est envoyé.</p><p>Si tu changes de téléphone ou effaces les données du navigateur, ta copie est le seul moyen de tout retrouver.</p><button class="lien danger" data-faire="effacer">Tout effacer</button></section>`;
+}
+async function exporter() {
+  const avant = d.copie; d.copie = aujourdhui(); const fichier = new File([S.exporter(d)], `sept-fois-${d.copie}.json`, { type: "application/json" });
+  if (iPhone && navigator.canShare?.({ files: [fichier] })) try { await navigator.share({ files: [fichier] }); return copieGardee(); } catch (e) { if (e.name === "AbortError") { d.copie = avant; return; } }
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(fichier), download: fichier.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); copieGardee();
+}
+const copieGardee = () => { afficher(true); garder() && dire("Copie préparée. Vérifie qu’elle est bien rangée."); };
+function importer() { const c = Object.assign(document.createElement("input"), { type: "file", accept: ".json,application/json" }); c.onchange = async () => { let t = ""; try { t = await c.files[0].text(); } catch { /* illisible : dit juste après */ } restaurer(t); }; c.click(); }
+// On montre d'abord ce que contient la copie, à côté de ce qui est ici. Rien ne change avant l'accord.
+async function restaurer(contenu) {
+  let n; try { n = S.preparerImport(contenu); } catch (e) { return void ouvrir(`<form method="dialog" class="pile"><h2>Copie non reconnue</h2><p>${sur(e.message)}</p><p>Rien n’a changé sur cet appareil.</p><button class="bouton" value="non">D’accord</button></form>`); }
+  const x = resume(n.donnees), ici = panne ? null : resume(d), deux = ici && !ici.vide, jour = r => (r.dernier ? dateEntiere(r.dernier) : "aucune"), moins = deux && x.actions < ici.actions;
+  const rang = (t, f) => `<tr><th scope="row">${t}</th><td>${f(x)}</td>${deux ? `<td>${f(ici)}</td>` : ""}</tr>`;
+  if (await ouvrir(`<form method="dialog" class="pile"><h2>${deux ? "Remplacer par la copie ?" : "Restaurer cette copie ?"}</h2><table class="compare"><thead><tr><td></td><th scope="col">Copie</th>${deux ? `<th scope="col">Ici</th>` : ""}</tr></thead><tbody>${rang("Habitudes", r => r.habitudes)}${rang("Actions", r => r.actions)}${rang("Cycles", r => r.cycles)}${rang("Dernière action", jour)}</tbody></table>${moins ? `<p class="attention">Cette copie contient moins d’actions que ton appareil.</p>` : ""}${deux ? `<p class="petit">Tes données actuelles seront mises de côté. Tu pourras y revenir.</p>` : ""}<button class="bouton" value="oui">${deux ? "Remplacer" : "Restaurer"}</button><button class="bouton second" value="non">Annuler</button></form>`) !== "oui") return;
+  if (!S.remplacer(stock, n.donnees)) return dire("Pas assez de place sur l’appareil. Rien n’a changé.");
+  hier = false; charger(); afficher(true); if (n.version === 1) { arrivee = n.bilan; await accueillir(); }
+  if (!stock.provisoire) dire("Copie restaurée.", deux ? { nom: "Annuler", faire: retablir } : undefined); else garder();
+}
+function retablir() { if (!S.revenir(stock)) return dire("Impossible d’y revenir. Rien n’a changé."); hier = false; charger(); afficher(true); dire("Tes données d’avant sont de retour."); }
+async function revenir() { const a = S.avantRestauration(stock); if (a && await demander({ titre: "Revenir à avant ?", texte: `Tu retrouves ${s(resume(a).actions, "action")}. Ce qui est ici maintenant sera mis de côté à son tour.`, oui: "Revenir" })) retablir(); }
+async function effacer() {
+  const r = await ouvrir(`<form method="dialog" class="pile"><h2>Tout effacer ?</h2><p>Tes habitudes, tes cycles, tes phrases et tes tenues disparaîtront de cet appareil. Sans copie, c’est définitif.</p><button class="bouton" value="copie">Garder une copie d’abord</button><button class="bouton danger" value="oui">Tout effacer</button><button class="bouton second" value="non">Annuler</button></form>`);
+  if (r === "copie") return faire.exporter(); if (r !== "oui") return;
+  S.toutEffacer(stock); d = vide(); hier = false; nouveautes = false; invite = ""; location.hash = "accueil"; setTimeout(() => dire("Tout est effacé."), 80);
+}
+
+/* ---------- Repères ---------- */
+
+const QUESTIONS = [
+  ["Et si je rate un jour ?", "Rien ne baisse, rien ne se perd. Ta pierre suivante t’attend, demain ou dans un mois. Dans une étude souvent citée (Lally et ses collègues, 2010), manquer une occasion ne changeait presque rien à la formation d’une habitude."],
+  ["Pourquoi sept ?", "Pour Proverbes 24.16 : le juste tombe sept fois, et il se relève. Ce n’est pas une règle scientifique. Dans la même étude, une habitude mettait entre 18 et 254 jours à s’installer, selon la personne et le geste."],
+  ["À quoi sert la version courte ?", "Aux jours difficiles. Une page, cinq minutes, trois objets rangés : elle pose la même pierre. Mieux vaut un petit geste que rien du tout."],
+  ["Que dit mon niveau ?", "Combien de cycles tu as terminés. Il ne mesure ni ta foi, ni ta valeur, ni l’amour de Dieu pour toi. C’est pour cela que la vie spirituelle n’a pas de niveau à elle."],
+  ["Combien d’habitudes choisir ?", "Une à trois pour commencer. Quand l’une devient naturelle, range-la dans tes acquis et fais de la place à une autre."],
+  ["Et si c’est plus lourd qu’une habitude ?", "Une dépendance, une souffrance ou une fatigue qui dure ne se règle pas avec des pierres. Parles-en à quelqu’un de confiance, à ton pasteur ou à un médecin. Demander de l’aide, c’est aussi se relever."]
+];
+const reperes = () => `${versProfil()}<header class="tete"><h1 tabindex="-1">Repères</h1></header>${devise("Tomber, se relever, avancer.")}
+<section class="carte-v2 regles"><ol><li><i class="une-pierre"></i><span><b>Une habitude faite, une pierre</b><small>Une par jour et par habitude.</small></span></li><li>${rangee({ n: 7, plein: true })}<span><b>Sept pierres, un cycle</b><small>Même si les jours ne se suivent pas.</small></span></li><li>${medaille(2)}<span><b>Des cycles, un niveau</b><small>Ce qui est acquis le reste.</small></span></li></ol></section>
+<section class="questions">${QUESTIONS.map(([q, r]) => `<details><summary>${q}${I.suite}</summary><p>${r}</p></details>`).join("")}</section>
+<section class="carte-v2">${parole(VERSETS.grace)}</section>
+<p class="petit sens">Versets : Bible Louis Segond 1910. Cette application aide à tenir de petits gestes. Elle ne remplace ni ton Église, ni un pasteur, ni un professionnel de santé.</p>`;
 
 /* ---------- Affichage ---------- */
 
-const PAGES = { accueil: ["Aujourd’hui", accueil, "M5 6h14v14H5zM5 10.5h14M9 3.5v4M15 3.5v4"], profil: ["Mon profil", profil, "M12 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 20c.6-4 3.3-6 7-6s6.4 2 7 6"], progression: ["Progression", progression, "M6 20v-6M12 20V9M18 20V4"], habitudes: ["Mes habitudes", habitudes], apparence: ["Mon apparence", apparence], recompenses: ["Mes récompenses", recompenses], source: ["La Source", source], bilan: ["Bilan annuel", bilan] };
-const SOUS = { habitudes: "accueil", apparence: "profil", recompenses: "profil", source: "profil", bilan: "progression" }; // la page principale de chaque sous-page
+const PAGES = { accueil: ["Aujourd’hui", accueil, "M5 6h14v14H5zM5 10.5h14M9 3.5v4M15 3.5v4"], profil: ["Mon profil", profil, "M12 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 20c.6-4 3.3-6 7-6s6.4 2 7 6"], progression: ["Progression", progression, "M6 20v-6M12 20V9M18 20V4"], habitudes: ["Mes habitudes", habitudes], apparence: ["Mon apparence", apparence], recompenses: ["Mes récompenses", recompenses], source: ["La Source", source], donnees: ["Mes données", donnees], reperes: ["Repères", reperes], bilan: ["Bilan annuel", bilan] };
+const SOUS = { habitudes: "accueil", apparence: "profil", recompenses: "profil", source: "profil", donnees: "profil", reperes: "profil", bilan: "progression" }; // la page principale de chaque sous-page
 const lieu = () => { const h = location.hash.slice(1); return PAGES[h] ? h : "accueil"; };
 let premiere = true;
 function afficher(sansBouger = false) {
@@ -491,6 +547,7 @@ const faire = {
   async ajouter() { const r = await ouvrir(`<form method="dialog" class="pile"><h2>Ajouter</h2><button class="bouton" value="creer">Créer une habitude</button><button class="bouton second" value="plusieurs">Coller une liste ou un groupe</button><button class="bouton second" value="idees">Choisir parmi des idées</button><button class="lien" value="non">Annuler</button></form>`); if (r === "idees") { if (lieu() !== "habitudes") location.hash = "habitudes"; setTimeout(() => document.getElementById("t-idees")?.scrollIntoView({ block: "start" }), 60); } else return faire[r]?.(); },
   async creer(ici) { const r = await formulaire(null, "", C.domaineConnu(ici) ? ici : null); if (r && S.ecrireHabitude(d, r)) { afficher(true); garder() && dire(r.domaine ? `Ajoutée dans ${nomCourt(r.domaine)}.` : "Habitude ajoutée."); } },
   async plusieurs() { const L = await plusieurs(); if (L.length) { afficher(true); garder() && dire(`${s(L.length, "habitude ajoutée")}.`, { nom: "Annuler", faire: () => { for (const h of L) S.retirer(d, h.id); garder(); afficher(true); } }); } },
+  exporter, importer, revenir, effacer, async installer() { await invitation?.prompt(); invitation = null; afficher(true); },
   reessayer() { charger(); afficher(); },
   secours() { let t = {}; for (const k of [S.V1, S.V2]) t[k] = stock.getItem(k); const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([JSON.stringify(t)], { type: "application/json" })), download: "sept-fois-secours.json" }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
 };
