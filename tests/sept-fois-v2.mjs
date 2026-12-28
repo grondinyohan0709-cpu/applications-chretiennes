@@ -1,7 +1,8 @@
 // Vérifie le socle de Sept Fois 2 sans navigateur : node tests/sept-fois-v2.mjs [--bilan]
 // Toutes les données sont inventées. Les valeurs attendues sont écrites à la main, pas recalculées avec le code testé.
 import assert from "node:assert/strict";
-import * as C from "../sept-fois/cycles.js"; import * as M from "../sept-fois/migration.js"; import * as S from "../sept-fois/stockage-v2.js";
+import * as C from "../sept-fois/cycles.js"; import * as A from "../sept-fois/acquis.js"; import * as G from "../sept-fois/dessins.js";
+import * as M from "../sept-fois/migration.js"; import * as S from "../sept-fois/stockage-v2.js";
 import * as R from "../sept-fois/regles.js"; import { TITRES, TENUES, DECORS, DOMAINES } from "../sept-fois/donnees.js";
 
 const jour = n => R.decaler("2026-11-02", n), suite = (n, debut = 0, pas = 1) => Array.from({ length: n }, (_, i) => jour(debut + i * pas));
@@ -136,6 +137,14 @@ const essais = {
   "niveaux : les sept seuils, et on compte encore après le dernier"() {
     assert.deepEqual([0, 1, 2, 3, 6, 7, 13, 14, 27, 28, 51, 52, 103, 104, 500].map(c => C.niveauRpg(c).n), [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7]); assert.deepEqual(C.niveauRpg(500), { n: 7, titre: "Pionnier", cycles: 500, suivant: null, reste: 0 }); assert.equal(C.DOMAINES_RPG.length, 6);
   },
+  "ce qui se débloque reste, même si une pierre est retirée ; refaire l'appel n'ajoute rien"() {
+    const d = V2(H("a")); for (let i = 0; i < 21; i++) { const j = R.decaler("2027-01-01", i); S.poser(d, "a", j, "normale", midi(j)); } assert(A.accorder(d, "2027-01-21") > 0); assert.deepEqual([d.droits.tenues, d.droits.decors], [[1, 2], ["matin", "ciel"]]); assert.deepEqual(d.distinctions.map(x => [x.id, x.jour]), [["premier-pas", "2027-01-01"], ["sept-fois", "2027-01-07"]]);
+    const avant = JSON.stringify([d.droits, d.distinctions]); assert.equal(A.accorder(d, "2027-01-22"), 0); S.annuler(d, "a", "2027-01-21"); assert.equal(A.accorder(d, "2027-01-22"), 0); assert.equal(JSON.stringify([d.droits, d.distinctions]), avant); const relu = M.lireV2(JSON.parse(JSON.stringify(d))); assert.equal(relu.rejets, 0); assert.equal(JSON.stringify([relu.donnees.droits, relu.donnees.distinctions]), avant);
+  },
+  "le relèvement : après plus d'une semaine, une seule fois"() {
+    const d = V2(H("a")), le = j => { S.poser(d, "a", j, "normale", midi(j)); A.accorder(d, j); return d.distinctions.filter(x => x.id === "relevement").map(x => x.jour); }; assert.deepEqual(le("2027-01-01"), []); assert.deepEqual(le("2027-01-08"), []); assert.deepEqual(le("2027-01-16"), ["2027-01-16"]); assert.deepEqual(le("2027-03-01"), ["2027-01-16"]);
+  },
+  "hexagone : échelle fixe, le bord vaut sept, un domaine ne bouge pas les autres"() { assert.deepEqual([G.pointRadar(0, 7), G.pointRadar(3, 7), G.pointRadar(2, 0)], [[100, 10], [100, 214], [100, 112]]); const x = n => /<g class="forme"><polygon points="([^"]+)/.exec(G.radar(n))[1].split(" "); assert.deepEqual(x([1, 2, 3, 4, 5, 6]).slice(1), x([7, 2, 3, 4, 5, 6]).slice(1)); },
   "changement d'année : le cycle continue, le bilan se répartit"() {
     const d = V2(H("a")); for (let i = 0; i < 9; i++) { const j = R.decaler("2026-12-28", i); S.poser(d, "a", j, "normale", midi(j)); } const [x, y] = [2026, 2027].map(a => C.bilanAnnuel(d, a)); assert.deepEqual([x.actions, x.cycles], [4, 0]); assert.deepEqual([y.actions, y.cycles], [5, 1]); assert.equal(C.cyclesDe(d.faits, "a").pierres, 2);
     const an = V2(H("a")); for (let i = 0; i < 365; i++) { const j = R.decaler("2027-01-01", i); S.poser(an, "a", j, "normale", midi(j)); } assert.deepEqual([C.bilanAnnuel(an, 2027).cycles, C.cyclesDe(an.faits, "a").pierres], [52, 1]);
