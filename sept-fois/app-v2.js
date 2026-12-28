@@ -353,7 +353,9 @@ function afficher(sansBouger = false) {
 
 /* ---------- Fenêtres ---------- */
 
-const ouvrir = html => { taire(); boite.innerHTML = typo(html); boite.returnValue = ""; boite.showModal(); boite.scrollTop = 0; return new Promise(r => boite.addEventListener("close", () => r(boite.returnValue), { once: true })); };
+// À l'ouverture, le navigateur sélectionne le premier bouton et l'entoure : on place plutôt le repère sur le titre, sauf s'il y a un texte à écrire.
+const poserRepere = () => { if (document.activeElement.matches("textarea, input:not([type]), input[type=text]")) return; const t = boite.querySelector("h2") || boite; t.tabIndex = -1; t.focus({ preventScroll: true }); };
+const ouvrir = html => { taire(); boite.innerHTML = typo(html); boite.returnValue = ""; boite.showModal(); poserRepere(); boite.scrollTop = 0; return new Promise(r => boite.addEventListener("close", () => r(boite.returnValue), { once: true })); };
 const demander = ({ titre, texte, oui }) => ouvrir(`<form method="dialog" class="pile"><h2>${titre}</h2><p>${texte}</p><button class="bouton" value="oui">${oui}</button><button class="bouton second" value="non" autofocus>Annuler</button></form>`).then(r => r === "oui");
 const choixDomaine = (nom, choisi, rien) => `<select name="${nom}"><option value="">${rien}</option>${C.DOMAINES_RPG.map(x => `<option value="${x.id}" ${x.id === choisi ? "selected" : ""}>${sur(nomDomaine(x.id))}</option>`).join("")}</select>`;
 
