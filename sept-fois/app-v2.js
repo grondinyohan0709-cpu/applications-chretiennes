@@ -9,6 +9,7 @@ import { VISUELS, visuel, simple } from "./visuels.js";
 import { lireListe, MAX_LISTE } from "./liste.js";
 import { peindre } from "./personnage.js";
 import { sonner } from "./son.js";
+import { toucher } from "./tact.js";
 
 const page = document.getElementById("page"), onglets = document.getElementById("onglets"), boite = document.getElementById("boite"), message = document.getElementById("message");
 const sur = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), typo = h => h.replace(/ ([;:?!»])/g, "\u202f$1").replace(/« /g, "«\u202f");
@@ -61,7 +62,7 @@ const rangee = (e, neuf) => `<span class="rangee ${e.plein ? "pleine" : e.n === 
 function carte(h, jour) {
   const f = fait(h.id, jour), e = etat(h, jour), sem = h.rythme.genre === "semaine";
   const detail = [f?.type === "courte" ? "Version courte faite" : "", h.mode === "remplacer" && h.alternative && !f ? `À la place : ${sur(h.alternative)}` : "", sem ? `${R.foisCetteSemaine(d.faits, h.id, jour)} sur ${h.rythme.fois} cette semaine` : ""].filter(Boolean).join(". ");
-  return `<li class="hab ${f ? "faite" : ""} ${neuve === h.id ? "choc" : ""} ${neuve === h.id && e.plein ? "fete" : ""}" data-hab="${h.id}">${medaillon(h)}<div class="corps"><div class="ligne"><button class="nom" data-faire="fiche" data-id="${h.id}"><span>${sur(h.nom)}⁠${I.suite}</span></button><b class="compte" aria-hidden="true">${e.n}/7</b></div>${rangee(e, neuve === h.id)}${detail ? `<small>${detail}</small>` : ""}</div>
+  return `<li class="hab ${f ? "faite" : ""} ${neuve === h.id ? "choc" : ""} ${neuve === h.id && e.plein ? "fete" : ""}" data-hab="${h.id}">${neuve === h.id && e.plein ? `<em class="alleluia" aria-hidden="true">Alléluia !</em>` : ""}${medaillon(h)}<div class="corps"><div class="ligne"><button class="nom" data-faire="fiche" data-id="${h.id}"><span>${sur(h.nom)}⁠${I.suite}</span></button><b class="compte" aria-hidden="true">${e.n}/7</b></div>${rangee(e, neuve === h.id)}${detail ? `<small>${detail}</small>` : ""}</div>
 <button class="valider" data-faire="valider" data-id="${h.id}" aria-pressed="${!!f}" aria-label="${sur(h.nom)}, ${hier ? "fait hier" : "fait aujourd’hui"}"><i>${I.fait}</i></button>${!f && h.courte ? `<button class="courte" data-faire="courte" data-id="${h.id}"><span>Ou juste : ${sur(h.courte)}</span></button>` : ""}</li>`;
 }
 const retourSemence = () => { try { return sessionStorage.getItem("semence") ? `<a class="semence" href="../">${I.retour}Semence</a>` : ""; } catch { return ""; } };
@@ -206,10 +207,10 @@ async function accueillir() {
 /* ---------- Actions ---------- */
 
 function poser(id, type) {
-  const r = S.poser(d, id, jourVu(), type); if (!r) return afficher(); neuve = r.nouveau ? id : null; if (r.nouveau && d.reglages.sons) sonner(r.cycleClos, doux() ? 0 : IMPACT); const haut = page.querySelector(`[data-hab="${id}"]`)?.getBoundingClientRect().top; afficher(true);
+  const r = S.poser(d, id, jourVu(), type); if (!r) return afficher(); neuve = r.nouveau ? id : null; if (r.nouveau && d.reglages.sons) sonner(r.cycleClos, doux() ? 0 : IMPACT); if (r.nouveau && d.reglages.vibrations) toucher(r.cycleClos, doux() ? 0 : IMPACT); const haut = page.querySelector(`[data-hab="${id}"]`)?.getBoundingClientRect().top; afficher(true);
   const li = page.querySelector(`[data-hab="${id}"]`); if (li && haut !== undefined) scrollBy(0, li.getBoundingClientRect().top - haut); li?.querySelector(".valider").focus({ preventScroll: true });
-  if (!garder()) return; if (r.nouveau && d.reglages.vibrations) navigator.vibrate?.([1, doux() ? 1 : IMPACT * 1000, 24, ...(r.cycleClos ? [240, 12, 70, 12, 70, 40] : [])]); navigator.storage?.persist?.().catch(() => {});
-  if (r.cycleClos) dire("Septième pierre. Un cycle de plus.", { nom: "Faire le point", faire: () => point(id) });
+  if (!garder()) return; navigator.storage?.persist?.().catch(() => {});
+  if (r.cycleClos) dire("Alléluia ! Un cycle de plus.", { nom: "Faire le point", faire: () => point(id) });
 }
 async function point(id) {
   const h = S.trouver(d, id), r = await ouvrir(`<form method="dialog" class="pile"><h2>Où en es-tu ?</h2><p>Sept fois « ${sur(h.nom)} ». Comment tu le vis ?</p><button class="bouton second" value="naturel">Ça devient naturel</button><button class="bouton second" value="vient">Ça vient, je continue</button><button class="bouton second" value="dur">C’est encore difficile</button><button class="lien" value="non">Passer</button></form>`);
