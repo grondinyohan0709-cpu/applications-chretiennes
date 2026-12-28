@@ -79,6 +79,13 @@ export function classerHistorique(d, id, domaine) {
   h.domaine = domaine; h.aConfirmer = false; return true;
 }
 
+// Une seule pierre de mémoire par habitude et par jour de fin de cycle. Un texte vide la retire. Rend de quoi annuler.
+export function memoriser(d, id, jour, phrase) {
+  const avant = structuredClone(d.memoires), h = trouver(d, id), t = texte(phrase, 500), m = d.memoires.find(x => x.habitude === id && x.jour === jour); if (!joursValides(jour) || !(h || m)) return null;
+  if (!t) d.memoires = d.memoires.filter(x => x !== m); else if (m) m.texte = t; else d.memoires.push({ id: nouvelId(), habitude: id, jour, nom: h.nom, texte: t });
+  return () => { d.memoires = avant; };
+}
+
 /* Copie de sécurité. Un nom d'application différent : la version 1 refuse ce fichier au lieu de se vider en le lisant. */
 export const exporter = d => JSON.stringify({ application: "sept-fois-2", ...d }, null, 2);
 export function preparerImport(contenu) { // lit et montre, sans rien remplacer

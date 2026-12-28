@@ -2,6 +2,12 @@
 import { VERS_DOMAINE } from "./migration.js";
 import { visuel, simple } from "./visuels.js";
 
+// Texte Louis Segond 1910, mot pour mot.
+export const PAROLES = {
+  source: { texte: "Je suis le cep, vous êtes les sarments. Celui qui demeure en moi et en qui je demeure porte beaucoup de fruit, car sans moi vous ne pouvez rien faire.", ref: "Jean 15.5" },
+  vivre: { texte: "Et quoi que vous fassiez, en parole ou en œuvre, faites tout au nom du Seigneur Jésus, en rendant par lui des actions de grâces à Dieu le Père.", ref: "Colossiens 3.17" },
+  pierres: { texte: "Que signifient pour vous ces pierres?", ref: "Josué 4.6" }
+};
 export const SOUS_TITRE = "Chaque effort compte.";
 // Domaine proposé pour une nouvelle habitude : d'abord quelques mots clairs du nom, puis le visuel, puis l'ancien domaine. La personne peut toujours le changer.
 const PAR_MOT = [

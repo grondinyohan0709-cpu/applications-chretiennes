@@ -25,7 +25,7 @@ export const rythmeSur = r => {
   const jours = [0, 1, 2, 3, 4, 5, 6].filter(j => liste(r.jours).includes(j)); return { genre: "jours", jours: jours.length ? jours : [0, 1, 2, 3, 4, 5, 6] };
 };
 export const REGLAGES = { sons: true, vibrations: true, rayonnement: true, mouvementReduit: false };
-export const vide = () => ({ version: 2, migration: null, domaines: {}, habitudes: [], faits: {}, ancien: null, droits: { tenues: [1], decors: ["matin"], titres: [], collection: {}, aVoir: [] }, recompenses: [], distinctions: [], reflexions: [], perso: { teint: "hale", cheveux: "brun", decor: "matin", tenue: 0, apparence: "", lieu: "" }, reglages: { ...REGLAGES }, retourVu: "", installationVue: false });
+export const vide = () => ({ version: 2, migration: null, domaines: {}, habitudes: [], faits: {}, ancien: null, droits: { tenues: [1], decors: ["matin"], titres: [], collection: {}, aVoir: [] }, recompenses: [], distinctions: [], reflexions: [], memoires: [], perso: { teint: "hale", cheveux: "brun", decor: "matin", tenue: 0, apparence: "", lieu: "" }, reglages: { ...REGLAGES }, retourVu: "", installationVue: false });
 
 export class DonneesInvalides extends Error {}
 
@@ -99,7 +99,9 @@ export function lireV2(x) {
   if (objet(x.droits)) v.droits = { ...v.droits, aVoir: [...new Set(liste(x.droits.aVoir).filter(k => estPiece(k) && Object.hasOwn(v.droits.collection, k)))], tenues: [...new Set([1, ...liste(x.droits.tenues).filter(t => entier(t, 1, 99, 0))])], decors: [...new Set(["matin", ...liste(x.droits.decors).map(t => texte(t, 20)).filter(Boolean)])], titres: [...new Set(liste(x.droits.titres).map(t => texte(t, 40)).filter(Boolean))] };
   for (const r of liste(x.recompenses)) objet(r) && estId(r.id) && texte(r.nom, 80) ? v.recompenses.push({ id: r.id, nom: texte(r.nom, 80), niveauV1: entier(r.niveauV1, 2, 99, null), etat: ["vecue", "acquise", "prevue"].includes(r.etat) ? r.etat : "prevue", jalon: entier(r.jalon, 1, 1e6, null) }) : rejeter();
   for (const r of liste(x.distinctions)) objet(r) && texte(r.id, 40) ? v.distinctions.push({ id: texte(r.id, 40), jour: joursValides(r.jour) ? r.jour : null, preuves: liste(r.preuves).map(t => texte(t, 60)).filter(Boolean).slice(0, 20) }) : rejeter();
-  for (const r of liste(x.reflexions)) objet(r) && estId(r.id) && texte(r.texte, 1000) ? v.reflexions.push({ id: r.id, texte: texte(r.texte, 1000), fait: texte(r.fait, 60) || null, action: texte(r.action, 60) || null }) : rejeter();
+  for (const r of liste(x.reflexions)) objet(r) && estId(r.id) && (texte(r.texte, 1000) || texte(r.action, 60)) ? v.reflexions.push({ id: r.id, jour: joursValides(r.jour) ? r.jour : null, texte: texte(r.texte, 1000), fait: texte(r.fait, 60) || null, action: texte(r.action, 60) || null, domaine: domaineConnu(r.domaine) ? r.domaine : null }) : rejeter();
+  // Une pierre de mémoire : une phrase, attachée au jour où un cycle s'est terminé. Elle reste même si la pierre est ensuite annulée.
+  for (const r of liste(x.memoires)) objet(r) && estId(r.id) && estId(r.habitude) && joursValides(r.jour) && texte(r.texte, 500) ? v.memoires.push({ id: r.id, habitude: r.habitude, jour: r.jour, nom: texte(r.nom, 60) || "Habitude", texte: texte(r.texte, 500) }) : rejeter();
   if (objet(x.perso)) v.perso = { teint: texte(x.perso.teint, 20) || "hale", cheveux: texte(x.perso.cheveux, 20) || "brun", decor: texte(x.perso.decor, 20) || "matin", tenue: entier(x.perso.tenue, 0, 99, 0), apparence: x.perso.apparence === "origine" || estPiece(x.perso.apparence) ? x.perso.apparence : "", lieu: estPiece(x.perso.lieu) ? x.perso.lieu : "" };
   if (objet(x.reglages)) for (const k of Object.keys(REGLAGES)) if (typeof x.reglages[k] === "boolean") v.reglages[k] = x.reglages[k];
   if (objet(x.migration)) v.migration = { de: 1, faits: entier(x.migration.faits, 0, 1e6, 0), rejets: entier(x.migration.rejets, 0, 1e6, 0) };

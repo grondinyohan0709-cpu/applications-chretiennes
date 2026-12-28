@@ -30,6 +30,11 @@ const V2 = (...h) => { const d = M.vide(); for (const x of h) S.ecrireHabitude(d
 
 const cyclesFaux = n => { const d = V2(H("a")); for (let i = 0; i < n * 7; i++) (d.faits[R.decaler("2020-01-01", i)] ??= {}).a = { type: "normale", domaine: "physique", saisie: null, nom: "a" }; return d; };
 const essais = {
+  "pierres de mémoire et réflexions : une par fin de cycle, annulables, gardées à l'export et à la relecture"() {
+    const d = cyclesFaux(1), j = "2020-01-07"; assert.equal(S.memoriser(d, "a", "hier", "x"), null); assert.equal(S.memoriser(d, "zz", j, "x"), null); S.memoriser(d, "a", j, "  Merci  "); S.memoriser(d, "a", j, "Merci encore"); assert.deepEqual(d.memoires.map(m => [m.habitude, m.jour, m.nom, m.texte]), [["a", j, d.habitudes[0].nom, "Merci encore"]]);
+    const defaire = S.memoriser(d, "a", j, ""); assert.equal(d.memoires.length, 0); defaire(); d.reflexions.push({ id: "r1", jour: j, texte: "", fait: null, action: "Appeler", domaine: "relations" }); const x = S.preparerImport(S.exporter(d)).donnees; assert.deepEqual([x.memoires, x.reflexions], [d.memoires, d.reflexions]); assert.equal(C.profil(x).general.cycles, 1);
+    S.annuler(x, "a", j); assert.equal(M.lireV2(x).donnees.memoires.length, 1); const v = M.lireV2({ ...x, memoires: undefined }); assert.deepEqual([v.donnees.memoires, v.rejets], [[], 0]);
+  },
   "collections : 50 équipements et 20 décors, dans l'ordre, un seul élément changé, seuils du catalogue"() {
     assert.deepEqual([EQUIPEMENTS.length, LIEUX.length, new Set([...EQUIPEMENTS, ...LIEUX].map(x => x.id)).size], [50, 20, 70]);
     assert.deepEqual(LIEUX.map(x => x.seuil), [0, 1, 2, 3, 5, 7, 10, 14, 18, 22, 28, 34, 40, 47, 52, 62, 72, 82, 92, 104]); for (const L of [EQUIPEMENTS, LIEUX]) L.forEach((x, i) => assert(!i || x.seuil > L[i - 1].seuil));
@@ -121,7 +126,7 @@ const essais = {
   },
   "copie de sécurité : version 1 et version 2, aller et retour"() {
     const v1 = JSON.stringify({ application: "sept-fois", ...exemple() }), i1 = S.preparerImport(v1); assert.equal(i1.version, 1); assert.deepEqual(i1.donnees, M.migrer(exemple()).donnees);
-    const d = i1.donnees; S.poser(d, "lit", jour(60), "courte", midi(jour(60))); d.reflexions.push({ id: "x1", texte: "Écouter vraiment", fait: "priere.2026-11-02", action: null }); d.distinctions.push({ id: "premier-pas", jour: jour(0), preuves: ["marche.c1"] }); d.domaines.quotidien = "Maison"; d.reglages.sons = false;
+    const d = i1.donnees; S.poser(d, "lit", jour(60), "courte", midi(jour(60))); d.reflexions.push({ id: "x1", jour: null, texte: "Écouter vraiment", fait: "priere.2026-11-02", action: null, domaine: null }); d.distinctions.push({ id: "premier-pas", jour: jour(0), preuves: ["marche.c1"] }); d.domaines.quotidien = "Maison"; d.reglages.sons = false;
     const i2 = S.preparerImport(S.exporter(d)); assert.equal(i2.version, 2); assert.deepEqual(i2.donnees, d);
     for (const mauvais of ["{", "null", "[]", "{}", '{"application":"parabole"}', '{"application":"sept-fois"}', '{"application":"sept-fois-2","version":2,"habitudes":[],"faits":{"2026-01-01":{"a":{}}}}', '{"application":"sept-fois-2","version":9}', " ".repeat(S.TAILLE_MAX + 1)]) assert.throws(() => S.preparerImport(mauvais), M.DonneesInvalides);
   },
