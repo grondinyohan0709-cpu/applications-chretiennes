@@ -18,7 +18,7 @@ const page = document.getElementById("page"), onglets = document.getElementById(
 const sur = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), typo = h => h.replace(/ ([;:?!»])/g, "\u202f$1").replace(/« /g, "«\u202f");
 const s = (n, mot) => `${n} ${mot.split(" ").map(m => m + (n > 1 ? "s" : "")).join(" ")}`;
 const aujourdhui = () => R.cleJour(new Date()), jourVu = () => (hier ? R.decaler(aujourdhui(), -1) : aujourdhui());
-const dateLongue = j => R.dateDe(j).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+const premier = t => t.replace(/\b1 /, "1er "), dateLongue = j => premier(R.dateDe(j).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }));
 const JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"], LETTRES = ["L", "M", "M", "J", "V", "S", "D"];
 const dessin = (x, c = "") => `<svg class="icone ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${x}"/></svg>`;
 const I = { retour: dessin("M15 5l-7 7 7 7"), suite: dessin("M9 5l7 7-7 7"), fait: dessin("M5 12.5l4.5 4.5L19 7.5"), plus: dessin("M12 5v14M5 12h14"), son: dessin("M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"), reglages: dessin("M12 15.4a3.4 3.4 0 1 0 0-6.8 3.4 3.4 0 0 0 0 6.8zM10.3 2.8h3.4l.5 2.7 1.8 1 2.6-.9 1.7 2.9-2.1 1.8v2.1l2.1 1.8-1.7 2.9-2.6-.9-1.8 1-.5 2.7h-3.4l-.5-2.7-1.8-1-2.6.9-1.7-2.9 2.1-1.8v-2.1L3.7 8.5l1.7-2.9 2.6.9 1.8-1z", "roue"), muet: dessin("M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5") };
@@ -162,6 +162,53 @@ async function decouvrir() {
   afficher(true); if (r === "oui") dire(t && x ? "Équipement porté, décor en place." : t ? `${t.nom} : c’est porté.` : "Décor en place.", suite || undefined); else if (suite) dire("Alléluia ! Un cycle de plus.", suite);
 }
 
+/* ---------- Ma progression ---------- */
+
+const suivi = { domaine: null, recul: 0, annee: null }; // ce qu'on regarde : un domaine, 28 jours, une année. Rien de cela n'est enregistré.
+const dateCourte = j => premier(R.dateDe(j).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }));
+const joursFaits = () => R.joursActifs(d.faits), cyclesClos = j => new Set(d.habitudes.filter(h => C.cyclesDe(d.faits, h.id).cycles.some(c => c.cloture === j)).map(h => h.id));
+// Une habitude a sa branche partout où elle a terminé des cycles : en changer le domaine ne déplace pas le passé.
+const branchesDe = id => d.habitudes.map(h => [h, C.cyclesDe(d.faits, h.id).cycles.filter(c => c.domaine === id).length]).filter(([h, n]) => n || (h.domaine === id && h.statut !== "archivee")).sort((a, b) => b[1] - a[1]);
+function colonne([h, n], k) {
+  const suite = C.SEUILS.find(x => x > n);
+  return `<li><button data-faire="fiche" data-id="${h.id}" aria-label="${sur(h.nom)}, ${s(n, "cycle")}${suite ? `, prochain palier à ${suite}` : ", tous les paliers atteints"}">${medaillon(h)}<b>${sur(h.nom)}</b><small>${s(n, "cycle")}</small><span class="paliers" aria-hidden="true">${C.SEUILS.map((x, i) => { const avant = C.SEUILS[i - 1] || 0, part = Math.max(0, Math.min(1, (n - avant) / (x - avant))); return `<s style="--p:${part.toFixed(2)}"></s><i class="${n >= x ? "atteint" : x === suite ? "suivant" : ""}" style="--k:${i + k}"><u>${x}</u></i>`; }).join("")}</span></button></li>`;
+}
+function progression() {
+  const P = C.profil(d), id = suivi.domaine ??= [...P.domaines].sort((a, b) => b.cycles - a.cycles)[0].id, x = P.domaines.find(y => y.id === id), L = branchesDe(id), acquis = de("acquise");
+  return `<header class="tete"><h1 tabindex="-1">Ma progression</h1></header>
+<div class="choix-domaine">${rondDomaine(id)}<b aria-hidden="true">${sur(nomCourt(id))}</b>${dessin("M5 9l7 7 7-7")}<select name="arbre" aria-label="Domaine affiché">${P.domaines.map(y => `<option value="${y.id}" ${y.id === id ? "selected" : ""}>${sur(nomDomaine(y.id))} (${s(y.cycles, "cycle")})</option>`).join("")}</select></div>
+${devise(!x.cycles ? "Quand tu voudras" : id === "spirituel" ? s(x.cycles, "cycle") : `${s(x.cycles, "cycle")}, niveau ${x.n}`)}
+${L.length ? `<div class="arbre" role="region" aria-label="Mes branches" ${L.length > 2 ? 'tabindex="0"' : ""}><div><span class="racine" aria-hidden="true">${rondDomaine(id)}</span><ul>${L.map(colonne).join("")}</ul></div></div><p class="petit sens">Chaque palier compte des cycles.${L.length > 3 ? ` Fais glisser pour voir tes ${L.length} branches.` : ""}${id === "spirituel" ? " Ils comptent tes gestes, jamais ta foi." : ""}</p>`
+    : `<section class="carte-v2 pile vierge"><h2>Pas encore de branche ici</h2><p>Rien ne t’oblige à remplir tous les domaines.</p><button class="bouton second" data-faire="creer" data-id="${id}">Ajouter une habitude ici</button></section>`}
+<nav class="deux" aria-label="Aller plus loin"><a href="#recompenses">${dessin("M7 4h10v16l-5-4-5 4z")}Mes distinctions</a><a href="#bilan">${dessin("M5 6h14v14H5zM5 10.5h14M9 3.5v4M15 3.5v4")}Bilan annuel</a></nav>
+${calendrier()}
+<section class="groupe pile"><h2>Mes acquis</h2>${acquis.length ? `<p class="petit">Ce que tu fais maintenant sans y penser.</p><ul class="liste-v2">${acquis.map(h => `<li><button data-faire="fiche" data-id="${h.id}">${medaillon(h)}<span><b>${sur(h.nom)}</b><small>${s(C.cyclesDe(d.faits, h.id).cycles.length, "cycle")}</small></span>${I.suite}</button></li>`).join("")}</ul>` : `<p>Quand une habitude devient naturelle, dis-le dans sa fiche. Elle viendra se ranger ici.</p>`}<a class="lien" href="#habitudes">Toutes mes habitudes et mes archives</a></section>`;
+}
+// 28 jours, sept par ligne. Un jour sans pierre reste neutre : il n'est ni barré, ni rouge, ni compté.
+function calendrier() {
+  const fin = R.decaler(aujourdhui(), -28 * suivi.recul), debut = R.decaler(fin, -27), jours = Array.from({ length: 28 }, (_, i) => R.decaler(debut, i)), tous = joursFaits(), n = R.actifsSur(d.faits, fin), or = new Set(d.habitudes.flatMap(h => C.cyclesDe(d.faits, h.id).cycles.map(c => c.cloture)));
+  const compte = new Map(); for (const j of jours) for (const i of Object.keys(d.faits[j] || {})) compte.set(i, (compte.get(i) || 0) + 1);
+  const fleche = (sens, nom, libre) => `<button class="fleche ${sens > 0 ? "" : "apres"}" data-faire="reculer" data-id="${sens}" aria-label="${nom}" ${libre ? "" : "disabled"}>${I.retour}</button>`;
+  return `<section class="carte-v2 mois-v2" aria-labelledby="t-mois"><header>${fleche(1, "28 jours plus tôt", tous[0] < debut)}<div><h2 id="t-mois">${suivi.recul ? `${dateCourte(debut)} au ${dateCourte(fin)}` : "28 derniers jours"}</h2><p class="petit">${n ? s(n, "jour actif") : "Aucune pierre, et c’est permis"}</p></div>${fleche(-1, "28 jours plus tard", suivi.recul > 0)}</header>
+<div class="jours-v2" role="group" aria-label="Jours">${jours.slice(0, 7).map(j => `<span aria-hidden="true">${LETTRES[R.jourSemaine(j)]}</span>`).join("")}${jours.map(j => { const k = Object.keys(d.faits[j] || {}).length; return `<button class="${or.has(j) ? "cycle" : k ? "actif" : ""} ${j === aujourdhui() ? "auj" : ""}" data-faire="jour" data-id="${j}" aria-label="${dateLongue(j)}, ${s(k, "pierre")}${or.has(j) ? ", cycle terminé" : ""}">${R.dateDe(j).getDate()}</button>`; }).join("")}</div>
+<p class="legende petit"><span><i class="actif"></i>Une pierre ou plus</span><span><i class="cycle"></i>Un cycle terminé</span></p>
+${compte.size ? `<details class="aide"><summary>Par habitude sur ces 28 jours</summary><ul class="totaux">${[...compte].sort((a, b) => b[1] - a[1]).map(([i, k]) => `<li><span>${sur(S.trouver(d, i)?.nom || "Habitude")}</span><b>${k} fois</b></li>`).join("")}</ul></details>` : ""}</section>`;
+}
+async function jour(j) {
+  const F = Object.entries(d.faits[j] || {}), clos = cyclesClos(j);
+  await ouvrir(`<form method="dialog" class="pile"><h2 class="maj">${dateLongue(j)}</h2>${F.length ? `<ul class="liste-v2 du-jour">${F.map(([i, f]) => { const h = S.trouver(d, i) || f; return `<li>${medaillon(h)}<span><b>${sur(h.nom)}</b><small>${[clos.has(i) ? "Cycle terminé" : "", f.type === "courte" ? "Version courte" : ""].filter(Boolean).join(". ")}</small></span></li>`; }).join("")}</ul>` : `<p>Pas de pierre ce jour-là. Rien n’est perdu pour autant.</p>`}<button class="bouton second" value="non">Fermer</button></form>`);
+}
+function bilan() {
+  const ici = +aujourdhui().slice(0, 4), debut = Math.min(ici, +(joursFaits()[0] || aujourdhui()).slice(0, 4)), an = suivi.annee ??= ici, B = C.bilanAnnuel(d, an), jours = joursFaits().filter(j => j.startsWith(`${an}-`)).length, L = B.habitudes.filter(x => x.actions || x.cycles).sort((a, b) => b.actions - a.actions), M = d.distinctions.filter(x => x.jour?.startsWith(`${an}-`)), g = C.profil(d).general;
+  const fleche = (n, nom, libre) => `<button class="fleche ${n < 0 ? "" : "apres"}" data-faire="annee" data-id="${an + n}" aria-label="${nom}" ${libre ? "" : "disabled"}>${I.retour}</button>`;
+  return `<a class="semence" href="#progression">${I.retour}Ma progression</a><header class="tete"><h1 tabindex="-1">Bilan annuel</h1></header>
+<div class="annee">${fleche(-1, "Année précédente", an > debut)}<b aria-live="polite">${an}</b>${fleche(1, "Année suivante", an < ici)}</div>
+<section class="carte-v2 chiffres-v2">${[[B.actions, B.actions > 1 ? "pierres posées" : "pierre posée"], [jours, jours > 1 ? "jours actifs" : "jour actif"], [B.cycles, B.cycles > 1 ? "cycles terminés" : "cycle terminé"]].map(([n, t]) => `<p><b>${n.toLocaleString("fr-FR")}</b><span>${t}</span></p>`).join("")}</section>
+${L.length ? `<section class="groupe pile"><h2>Par habitude</h2><ul class="liste-v2">${L.map(x => { const h = S.trouver(d, x.id); return `<li><button data-faire="fiche" data-id="${x.id}">${medaillon(h)}<span><b>${sur(x.nom)}</b><small>${s(x.actions, "pierre")}, ${s(x.cycles, "cycle terminé")}${an === ici && x.pierres ? `<br>Cycle en cours : ${x.pierres} sur 7` : ""}</small></span>${I.suite}</button></li>`; }).join("")}</ul><p class="petit">Un cycle compte dans l’année où sa septième pierre est posée, même s’il a commencé avant.</p></section>` : `<p class="repos">Aucune pierre en ${an}.<br>Une année se commence n’importe quel jour.</p>`}
+${M.length ? `<section class="groupe pile"><h2>Reçues en ${an}</h2><ul class="distinctions">${M.map(x => [x, DISTINCTIONS.find(y => y.id === x.id)]).filter(([, y]) => y).map(([x, y]) => `<li><button data-faire="distinction" data-id="${x.id}">${imageMedaille(x.id)}<b>${y.nom}</b><small>${dateCourte(x.jour)}</small></button></li>`).join("")}</ul></section>` : ""}
+<section class="carte-v2 pile depuis"><h2>Depuis le début</h2><p>${s(g.cycles, "cycle")}, ${g.n ? `niveau ${g.n}, ${g.titre}` : "au départ du chemin"}. Au 1er janvier, le bilan repart, mais tes cycles, ton niveau et tes récompenses restent.</p></section>`;
+}
+
 /* ---------- Mes récompenses ---------- */
 
 function recompenses() {
@@ -225,18 +272,17 @@ ${bloc("En cours", "active")}${bloc("En pause", "pause")}${bloc("Mes acquis", "a
 <section class="groupe pile"><h2 id="t-idees">Des idées</h2><p>Touche pour ajouter, touche encore pour retirer. Une à trois suffisent pour commencer.</p><div class="idees" role="group" aria-labelledby="t-idees">${IDEES.map((q, i) => `<label><input type="checkbox" name="idee" value="${i}" ${prise(q) ? "checked" : ""}>${image(visuel(q))}<span><b>${q.nom}</b><small>${rythme(q)}</small></span><i>${I.fait}</i></label>`).join("")}</div></section>`;
 }
 
-const chantier = (titre, quoi) => () => `<header class="tete"><h1 tabindex="-1">${titre}</h1></header>${devise("En préparation")}<section class="carte-v2 pile"><h2>${s(C.profil(d).general.cycles, "cycle terminé")}</h2><p>${quoi}</p></section>`;
 const erreur = () => `<header class="tete"><h1 tabindex="-1">Un souci de lecture</h1></header><section class="carte-v2 pile"><h2>Rien n’a été effacé</h2><p>${panne.message}</p><button class="bouton" data-faire="reessayer">Réessayer</button><button class="bouton second" data-faire="secours">Garder une copie de secours</button></section>`;
 
 /* ---------- Affichage ---------- */
 
-const PAGES = { accueil: ["Aujourd’hui", accueil, "M5 6h14v14H5zM5 10.5h14M9 3.5v4M15 3.5v4"], profil: ["Mon profil", profil, "M12 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 20c.6-4 3.3-6 7-6s6.4 2 7 6"], progression: ["Progression", chantier("Ma progression", "Tes arbres, ton calendrier et ton bilan annuel arrivent ici à une prochaine étape."), "M6 20v-6M12 20V9M18 20V4"], habitudes: ["Mes habitudes", habitudes], apparence: ["Mon apparence", apparence], recompenses: ["Mes récompenses", recompenses], source: ["La Source", source] };
-const SOUS = { habitudes: "accueil", apparence: "profil", recompenses: "profil", source: "profil" }; // la page principale de chaque sous-page
+const PAGES = { accueil: ["Aujourd’hui", accueil, "M5 6h14v14H5zM5 10.5h14M9 3.5v4M15 3.5v4"], profil: ["Mon profil", profil, "M12 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 20c.6-4 3.3-6 7-6s6.4 2 7 6"], progression: ["Progression", progression, "M6 20v-6M12 20V9M18 20V4"], habitudes: ["Mes habitudes", habitudes], apparence: ["Mon apparence", apparence], recompenses: ["Mes récompenses", recompenses], source: ["La Source", source], bilan: ["Bilan annuel", bilan] };
+const SOUS = { habitudes: "accueil", apparence: "profil", recompenses: "profil", source: "profil", bilan: "progression" }; // la page principale de chaque sous-page
 const lieu = () => { const h = location.hash.slice(1); return PAGES[h] ? h : "accueil"; };
 let premiere = true;
 function afficher(sansBouger = false) {
   if (jourAffiche !== aujourdhui()) { jourAffiche = aujourdhui(); hier = false; }
-  const l = lieu(); if (l !== "apparence") vitrine.essai = null; const ouvert = sansBouger && !!page.querySelector("details.autres[open]");
+  const l = lieu(); if (l !== "apparence") vitrine.essai = null; if ((SOUS[l] || l) !== "progression") Object.assign(suivi, { recul: 0, annee: null }); const ouvert = sansBouger && !!page.querySelector("details.autres[open]");
   page.innerHTML = typo(panne ? erreur() : PAGES[l][1]()); page.className = `v2 page-${l}`; document.body.classList.toggle("doux", doux()); neuve = null; placerHeros(); peindreOrigine();
   if (ouvert) page.querySelector("details.autres")?.setAttribute("open", "");
   for (const a of onglets.children) a.getAttribute("href") === "#" + (SOUS[l] || l) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
@@ -369,7 +415,8 @@ const faire = {
     S.annuler(d, id, j); afficher(true); garder(); page.querySelector(`.valider[data-id="${id}"]`)?.focus({ preventScroll: true });
   },
   son() { d.reglages.sons = !d.reglages.sons; afficher(true); garder(); if (d.reglages.sons) sonner(false, 0); page.querySelector(".son")?.focus({ preventScroll: true }); },
-  courte: id => poser(id, "courte"), fiche, classer, domaine, reglages, joie, distinction,
+  courte: id => poser(id, "courte"), fiche, classer, domaine, reglages, joie, distinction, jour,
+  reculer(n, b) { const y = b.getBoundingClientRect().top; suivi.recul = Math.max(0, suivi.recul + +n); suivreFleche(b, y); }, annee(n, b) { const y = b.getBoundingClientRect().top; suivi.annee = +n; suivreFleche(b, y); },
   regarder, decouvrir, voirPiece(id) { vitrine.essai = PAR_ID[id]; vitrine.genre = PAR_ID[id].genre; },
   collection(g) { vitrine.genre = g; vitrine.essai = null; afficher(true); page.querySelector(`[data-faire="collection"][data-id="${g}"]`).focus({ preventScroll: true }); },
   porter(id) { const x = PAR_ID[id]; if (!aDroit(d, id)) return; d.perso[x.genre === "tenues" ? "apparence" : "lieu"] = id; vitrine.essai = x; d.droits.aVoir = d.droits.aVoir.filter(y => y !== id); const y = scrollY; afficher(true); scrollTo(0, y); garder() && dire(x.genre === "tenues" ? "C’est porté." : "Décor en place."); page.querySelector(`.planche [data-id="${id}"]`)?.focus({ preventScroll: true }); },
@@ -385,10 +432,13 @@ const faire = {
   reessayer() { charger(); afficher(); },
   secours() { let t = {}; for (const k of [S.V1, S.V2]) t[k] = stock.getItem(k); const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([JSON.stringify(t)], { type: "application/json" })), download: "sept-fois-secours.json" }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
 };
+// La flèche touchée reste sous le doigt. Arrivé au bout, on passe la main à l'autre.
+function suivreFleche(b, haut) { const cote = b.classList.contains("apres"); afficher(true); const L = [...page.querySelectorAll(".fleche")], n = L.find(x => x.classList.contains("apres") === cote); scrollBy(0, n.getBoundingClientRect().top - haut); (n.disabled ? L.find(x => x !== n) : n).focus({ preventScroll: true }); }
 function choisir(quoi, id) { afficher(true); garder(); page.querySelector(`[data-faire="${quoi}"][data-id="${id}"]`)?.focus({ preventScroll: true }); }
 page.addEventListener("click", e => { const b = e.target.closest("[data-faire]"); if (b) faire[b.dataset.faire](b.dataset.id, b); });
 page.addEventListener("change", e => {
   if (["teint", "cheveux"].includes(e.target.name)) { d.perso[e.target.name] = e.target.value; placerHeros(); peindreOrigine(); return void garder(); }
+  if (e.target.name === "arbre") { suivi.domaine = e.target.value; afficher(true); return void page.querySelector('[name="arbre"]').focus({ preventScroll: true }); }
   if (e.target.name !== "idee") return; const { value, checked } = e.target, q = IDEES[value], ici = () => page.querySelector(`[name="idee"][value="${value}"]`), haut = ici().parentElement.getBoundingClientRect().top;
   if (checked) { const vieille = d.habitudes.find(h => h.statut === "archivee" && simple(h.nom) === simple(q.nom)); if (vieille) S.changerStatut(d, vieille.id, "active"); const n = vieille || S.ecrireHabitude(d, depuis(q)); afficher(true); garder() && dire(vieille ? "De retour, avec ses pierres." : "Habitude ajoutée.", { nom: "Annuler", faire: () => { S.retirer(d, n.id); garder(); afficher(true); } }); }
   else retirer(d.habitudes.filter(h => h.statut !== "archivee" && simple(h.nom) === simple(q.nom)).map(h => h.id));
