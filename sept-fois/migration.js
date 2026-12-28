@@ -18,13 +18,14 @@ export const liste = x => (Array.isArray(x) ? x : []);
 export const texte = (x, n) => (typeof x === "string" ? x.trim().slice(0, n) : "");
 export const entier = (x, min, max, defaut) => (Number.isInteger(x) && x >= min && x <= max ? x : defaut);
 export const estId = x => typeof x === "string" && /^[a-z0-9]{1,30}$/.test(x);
+const estPiece = x => typeof x === "string" && /^(tenue|decor)-[a-z0-9-]{2,40}$/.test(x);
 export const rythmeSur = r => {
   if (!objet(r)) return null;
   if (r.genre === "semaine") return { genre: "semaine", fois: entier(r.fois, 1, 6, 1) };
   const jours = [0, 1, 2, 3, 4, 5, 6].filter(j => liste(r.jours).includes(j)); return { genre: "jours", jours: jours.length ? jours : [0, 1, 2, 3, 4, 5, 6] };
 };
 export const REGLAGES = { sons: true, vibrations: true, rayonnement: true, mouvementReduit: false };
-export const vide = () => ({ version: 2, migration: null, domaines: {}, habitudes: [], faits: {}, ancien: null, droits: { tenues: [1], decors: ["matin"], titres: [] }, recompenses: [], distinctions: [], reflexions: [], perso: { teint: "hale", cheveux: "brun", decor: "matin", tenue: 0 }, reglages: { ...REGLAGES }, retourVu: "", installationVue: false });
+export const vide = () => ({ version: 2, migration: null, domaines: {}, habitudes: [], faits: {}, ancien: null, droits: { tenues: [1], decors: ["matin"], titres: [], collection: {}, aVoir: [] }, recompenses: [], distinctions: [], reflexions: [], perso: { teint: "hale", cheveux: "brun", decor: "matin", tenue: 0, apparence: "", lieu: "" }, reglages: { ...REGLAGES }, retourVu: "", installationVue: false });
 
 export class DonneesInvalides extends Error {}
 
@@ -55,9 +56,9 @@ export function migrer(source) {
   const n = niveauV1(xp), jours = Object.keys(v.faits).length, vu = entier(source.niveauVu, 1, 99, 1), acquis = Math.max(n, vu), p = objet(source.perso) ? source.perso : {};
   v.ancien = { xp, niveau: n, niveauVu: vu, titre: TITRES_V1.filter(t => t[0] <= n).pop()[1], joursActifs: jours, sept: Math.floor(jours / 7) };
   // 4. Ce qui a été gagné reste gagné, y compris un niveau déjà fêté puis redescendu après une correction.
-  v.perso = { teint: texte(p.teint, 20) || "hale", cheveux: texte(p.cheveux, 20) || "brun", decor: texte(p.decor, 20) || "matin", tenue: entier(p.tenue, 0, 99, 0) };
+  v.perso = { ...v.perso, teint: texte(p.teint, 20) || "hale", cheveux: texte(p.cheveux, 20) || "brun", decor: texte(p.decor, 20) || "matin", tenue: entier(p.tenue, 0, 99, 0) };
   const garde = (L, choisi) => { const a = L.filter(x => x[0] <= acquis).map(x => x[1]); return choisi && L.some(x => x[1] === choisi) && !a.includes(choisi) ? [...a, choisi] : a; };
-  v.droits = { tenues: garde(TENUES_V1, v.perso.tenue), decors: garde(DECORS_V1, v.perso.decor), titres: TITRES_V1.filter(t => t[0] <= acquis).map(t => t[1]) };
+  v.droits = { ...v.droits, tenues: garde(TENUES_V1, v.perso.tenue), decors: garde(DECORS_V1, v.perso.decor), titres: TITRES_V1.filter(t => t[0] <= acquis).map(t => t[1]) };
   for (const r of liste(source.recompenses)) {
     if (!objet(r) || !estId(r.id) || !texte(r.nom, 80)) { ecarter("récompense", "illisible"); continue; }
     const cible = entier(r.niveau, 2, 99, 2); v.recompenses.push({ id: r.id, nom: texte(r.nom, 80), niveauV1: cible, etat: r.prise === true ? "vecue" : cible <= acquis ? "acquise" : "prevue", jalon: null });
@@ -93,11 +94,13 @@ export function lireV2(x) {
   }
   if (objet(x.domaines)) for (const [k, n] of Object.entries(x.domaines)) if (domaineConnu(k) && texte(n, 40)) v.domaines[k] = texte(n, 40);
   if (objet(x.ancien)) v.ancien = { xp: entier(x.ancien.xp, 0, 1e9, 0), niveau: entier(x.ancien.niveau, 1, 99, 1), niveauVu: entier(x.ancien.niveauVu, 1, 99, 1), titre: texte(x.ancien.titre, 40), joursActifs: entier(x.ancien.joursActifs, 0, 1e6, 0), sept: entier(x.ancien.sept, 0, 1e6, 0) };
-  if (objet(x.droits)) v.droits = { tenues: [...new Set([1, ...liste(x.droits.tenues).filter(t => entier(t, 1, 99, 0))])], decors: [...new Set(["matin", ...liste(x.droits.decors).map(t => texte(t, 20)).filter(Boolean)])], titres: [...new Set(liste(x.droits.titres).map(t => texte(t, 40)).filter(Boolean))] };
+  // Les droits de la collection se relisent même si leur identifiant est inconnu ici : on n'efface jamais un gain.
+  if (objet(x.droits)) for (const [k, j] of Object.entries(objet(x.droits.collection) ? x.droits.collection : {})) if (estPiece(k)) v.droits.collection[k] = joursValides(j) ? j : null;
+  if (objet(x.droits)) v.droits = { ...v.droits, aVoir: [...new Set(liste(x.droits.aVoir).filter(k => estPiece(k) && Object.hasOwn(v.droits.collection, k)))], tenues: [...new Set([1, ...liste(x.droits.tenues).filter(t => entier(t, 1, 99, 0))])], decors: [...new Set(["matin", ...liste(x.droits.decors).map(t => texte(t, 20)).filter(Boolean)])], titres: [...new Set(liste(x.droits.titres).map(t => texte(t, 40)).filter(Boolean))] };
   for (const r of liste(x.recompenses)) objet(r) && estId(r.id) && texte(r.nom, 80) ? v.recompenses.push({ id: r.id, nom: texte(r.nom, 80), niveauV1: entier(r.niveauV1, 2, 99, null), etat: ["vecue", "acquise", "prevue"].includes(r.etat) ? r.etat : "prevue", jalon: entier(r.jalon, 1, 1e6, null) }) : rejeter();
   for (const r of liste(x.distinctions)) objet(r) && texte(r.id, 40) ? v.distinctions.push({ id: texte(r.id, 40), jour: joursValides(r.jour) ? r.jour : null, preuves: liste(r.preuves).map(t => texte(t, 60)).filter(Boolean).slice(0, 20) }) : rejeter();
   for (const r of liste(x.reflexions)) objet(r) && estId(r.id) && texte(r.texte, 1000) ? v.reflexions.push({ id: r.id, texte: texte(r.texte, 1000), fait: texte(r.fait, 60) || null, action: texte(r.action, 60) || null }) : rejeter();
-  if (objet(x.perso)) v.perso = { teint: texte(x.perso.teint, 20) || "hale", cheveux: texte(x.perso.cheveux, 20) || "brun", decor: texte(x.perso.decor, 20) || "matin", tenue: entier(x.perso.tenue, 0, 99, 0) };
+  if (objet(x.perso)) v.perso = { teint: texte(x.perso.teint, 20) || "hale", cheveux: texte(x.perso.cheveux, 20) || "brun", decor: texte(x.perso.decor, 20) || "matin", tenue: entier(x.perso.tenue, 0, 99, 0), apparence: x.perso.apparence === "origine" || estPiece(x.perso.apparence) ? x.perso.apparence : "", lieu: estPiece(x.perso.lieu) ? x.perso.lieu : "" };
   if (objet(x.reglages)) for (const k of Object.keys(REGLAGES)) if (typeof x.reglages[k] === "boolean") v.reglages[k] = x.reglages[k];
   if (objet(x.migration)) v.migration = { de: 1, faits: entier(x.migration.faits, 0, 1e6, 0), rejets: entier(x.migration.rejets, 0, 1e6, 0) };
   v.retourVu = texte(x.retourVu, 10); v.installationVue = x.installationVue === true;

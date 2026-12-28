@@ -1,7 +1,7 @@
 // Vérifie le socle de Sept Fois 2 sans navigateur : node tests/sept-fois-v2.mjs [--bilan]
 // Toutes les données sont inventées. Les valeurs attendues sont écrites à la main, pas recalculées avec le code testé.
 import assert from "node:assert/strict";
-import * as C from "../sept-fois/cycles.js"; import * as A from "../sept-fois/acquis.js"; import * as G from "../sept-fois/dessins.js";
+import * as C from "../sept-fois/cycles.js"; import * as A from "../sept-fois/acquis.js"; import { EQUIPEMENTS, LIEUX } from "../sept-fois/collections.js"; import * as G from "../sept-fois/dessins.js";
 import * as M from "../sept-fois/migration.js"; import * as S from "../sept-fois/stockage-v2.js";
 import * as R from "../sept-fois/regles.js"; import { TITRES, TENUES, DECORS, DOMAINES } from "../sept-fois/donnees.js";
 
@@ -28,7 +28,28 @@ class Stock { constructor(x = {}) { this.m = new Map(Object.entries(x)); this.re
 const avec = x => new Stock({ [S.V1]: JSON.stringify(x) }), midi = j => new Date(`${j}T12:00:00`), H = (id, domaine = "physique") => ({ id, nom: id, domaine });
 const V2 = (...h) => { const d = M.vide(); for (const x of h) S.ecrireHabitude(d, x); return d; };
 
+const cyclesFaux = n => { const d = V2(H("a")); for (let i = 0; i < n * 7; i++) (d.faits[R.decaler("2020-01-01", i)] ??= {}).a = { type: "normale", domaine: "physique", saisie: null, nom: "a" }; return d; };
 const essais = {
+  "collections : 50 équipements et 20 décors, dans l'ordre, un seul élément changé, seuils du catalogue"() {
+    assert.deepEqual([EQUIPEMENTS.length, LIEUX.length, new Set([...EQUIPEMENTS, ...LIEUX].map(x => x.id)).size], [50, 20, 70]);
+    assert.deepEqual(LIEUX.map(x => x.seuil), [0, 1, 2, 3, 5, 7, 10, 14, 18, 22, 28, 34, 40, 47, 52, 62, 72, 82, 92, 104]); for (const L of [EQUIPEMENTS, LIEUX]) L.forEach((x, i) => assert(!i || x.seuil > L[i - 1].seuil));
+    assert.deepEqual([EQUIPEMENTS[0].seuil, EQUIPEMENTS[9].seuil, EQUIPEMENTS[26].seuil, EQUIPEMENTS[49].seuil], [0, 14, 52, 104]); assert(EQUIPEMENTS.slice(1).every(x => x.piece)); assert.equal(EQUIPEMENTS.filter(x => x.premiere).length, 8);
+  },
+  "collections : ce que donnent 0, 1, 52, 103 et 104 cycles, d'un coup ou en plusieurs fois"() {
+    for (const [n, t, l] of [[0, 1, 1], [1, 2, 2], [52, 27, 15], [103, 49, 19], [104, 50, 20], [130, 50, 20]]) { const d = cyclesFaux(n); A.accorder(d, "2027-01-01"); const K = Object.keys(d.droits.collection); assert.deepEqual([K.filter(k => k.startsWith("tenue")).length, K.filter(k => k.startsWith("decor")).length], [t, l], n); assert.equal(d.droits.aVoir.length, t + l - 2); const avant = JSON.stringify(d); assert.equal(A.accorder(d, "2027-06-01"), 0); assert.equal(JSON.stringify(d), avant); }
+  },
+  "collections : rien ne se perd (faits retirés, année nouvelle, seuils changés, export, import, double lecture)"() {
+    const d = cyclesFaux(14); A.accorder(d, "2027-01-01"); d.perso.apparence = "tenue-09"; d.perso.lieu = "decor-08-soir"; const droits = JSON.stringify(d.droits); d.faits = {}; assert.equal(A.accorder(d, "2031-01-01"), 0); assert.equal(JSON.stringify(d.droits), droits);
+    const { donnees: x } = S.preparerImport(S.exporter(d)); assert.equal(JSON.stringify(x.droits), droits); assert.deepEqual([A.tenuePortee(x).nom, A.lieuChoisi(x).nom], ["Cape du marcheur", "Soir"]); assert.equal(JSON.stringify(M.lireV2(x).donnees), JSON.stringify(x));
+    x.droits.collection["tenue-77"] = "2027-02-02"; assert.equal(M.lireV2(x).donnees.droits.collection["tenue-77"], "2027-02-02"); // un droit d'une version future est gardé
+    x.perso.apparence = "tenue-50"; assert.equal(A.tenuePortee(x).id, "tenue-01"); // jamais gagné : jamais porté
+    const y = M.lireV2({ ...x, droits: { collection: { "<b>": 1, "tenue-03": "hier" }, aVoir: ["tenue-04", "tenue-03", "tenue-03"] }, perso: { apparence: "../x" } }).donnees; assert.deepEqual([y.droits.collection, y.droits.aVoir, y.perso.apparence], [{ "tenue-03": null }, ["tenue-03"], ""]);
+  },
+  "collections : une personne de la version 1 garde sa tenue, son teint et ses décors sous leur nouvelle image"() {
+    const { donnees: d } = M.migrer(exemple()); A.accorder(d, "2027-01-01"); assert.deepEqual(d.droits.tenues, [1, 2]); assert.deepEqual(d.droits.decors, ["matin", "ciel", "olivier"]); assert.deepEqual([d.perso.apparence, d.perso.teint, A.tenuePortee(d), A.lieuChoisi(d).nom], ["origine", "miel", null, "Oliveraie"]);
+    const p = exemple(); p.faits = {}; p.perso = { decor: "nuit" }; const n = M.migrer(p).donnees; A.accorder(n, "2027-01-01"); assert.equal(A.lieuChoisi(n).nom, "Nuit étoilée"); assert.equal(n.droits.collection["decor-12-nuit-etoilee"], null); assert.equal(n.perso.apparence, "tenue-01"); assert.deepEqual(n.droits.aVoir, []);
+    const avant = JSON.stringify({ version: 2, habitudes: [], faits: {}, droits: { tenues: [1, 3], decors: ["matin"] } }), k = new Stock({ [S.V2]: avant }); const o = S.ouvrir(k); assert.equal(k.getItem(S.V2_COPIE), avant); assert.deepEqual(o.donnees.droits.tenues, [1, 3]);
+  },
   "la version 1 figée est bien celle qui est en ligne"() {
     for (let xp = 0; xp < 12000; xp += 5) assert.equal(M.niveauV1(xp), R.niveau(xp).n);
     for (const d of Object.keys(DOMAINES)) assert(d in M.VERS_DOMAINE || ["repos", "autre"].includes(d), d);
@@ -56,8 +77,8 @@ const essais = {
   "migration : quêtes, personnage, droits et récompenses conservés"() {
     const x = exemple(), { donnees: d } = M.migrer(x), h = id => d.habitudes.find(q => q.id === id);
     for (const q of x.quetes) { assert.equal(h(q.id).nom, q.nom); assert.equal(h(q.id).courte, q.courte); assert.equal(h(q.id).visuel, q.visuel); assert.deepEqual(h(q.id).rythme, q.rythme); assert.deepEqual(h(q.id).v1, { domaine: q.domaine, taille: q.taille }); }
-    assert.equal(h("tel").statut, "pause"); assert.equal(h("guitare").nom, "Jouer de la guitare"); assert.equal(h("guitare").domaine, null); assert.deepEqual(d.perso, x.perso);
-    assert.deepEqual(d.droits, { tenues: [1, 2], decors: ["matin", "ciel", "olivier"], titres: ["Premier pas", "Bonne foulée"] });
+    assert.equal(h("tel").statut, "pause"); assert.equal(h("guitare").nom, "Jouer de la guitare"); assert.equal(h("guitare").domaine, null); assert.deepEqual(d.perso, { ...x.perso, apparence: "", lieu: "" });
+    assert.deepEqual(d.droits, { tenues: [1, 2], decors: ["matin", "ciel", "olivier"], titres: ["Premier pas", "Bonne foulée"], collection: {}, aVoir: [] });
     assert.deepEqual(d.recompenses.map(r => [r.id, r.niveauV1, r.etat]), [["r1", 3, "vecue"], ["r2", 6, "acquise"], ["r3", 20, "prevue"]]);
   },
   "migration : l'exemple du cahier, deux habitudes de 21 = six cycles, pas trois"() {
@@ -138,7 +159,7 @@ const essais = {
     assert.deepEqual([0, 1, 2, 3, 6, 7, 13, 14, 27, 28, 51, 52, 103, 104, 500].map(c => C.niveauRpg(c).n), [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7]); assert.deepEqual(C.niveauRpg(500), { n: 7, titre: "Pionnier", cycles: 500, suivant: null, reste: 0 }); assert.equal(C.DOMAINES_RPG.length, 6);
   },
   "ce qui se débloque reste, même si une pierre est retirée ; refaire l'appel n'ajoute rien"() {
-    const d = V2(H("a")); for (let i = 0; i < 21; i++) { const j = R.decaler("2027-01-01", i); S.poser(d, "a", j, "normale", midi(j)); } assert(A.accorder(d, "2027-01-21") > 0); assert.deepEqual([d.droits.tenues, d.droits.decors], [[1, 2], ["matin", "ciel"]]); assert.deepEqual(d.distinctions.map(x => [x.id, x.jour]), [["premier-pas", "2027-01-01"], ["sept-fois", "2027-01-07"]]);
+    const d = V2(H("a")); for (let i = 0; i < 21; i++) { const j = R.decaler("2027-01-01", i); S.poser(d, "a", j, "normale", midi(j)); } assert(A.accorder(d, "2027-01-21") > 0); assert.deepEqual(d.droits.collection, { "tenue-01": null, "tenue-02": "2027-01-07", "tenue-03": "2027-01-14", "tenue-04": "2027-01-21", "decor-01-premier-pas": null, "decor-02-matin-d-or": "2027-01-07", "decor-03-ciel-clair": "2027-01-14", "decor-04-prairie-paisible": "2027-01-21" }); assert.deepEqual(d.distinctions.map(x => [x.id, x.jour]), [["premier-pas", "2027-01-01"], ["sept-fois", "2027-01-07"]]);
     const avant = JSON.stringify([d.droits, d.distinctions]); assert.equal(A.accorder(d, "2027-01-22"), 0); S.annuler(d, "a", "2027-01-21"); assert.equal(A.accorder(d, "2027-01-22"), 0); assert.equal(JSON.stringify([d.droits, d.distinctions]), avant); const relu = M.lireV2(JSON.parse(JSON.stringify(d))); assert.equal(relu.rejets, 0); assert.equal(JSON.stringify([relu.donnees.droits, relu.donnees.distinctions]), avant);
   },
   "le relèvement : après plus d'une semaine, une seule fois"() {

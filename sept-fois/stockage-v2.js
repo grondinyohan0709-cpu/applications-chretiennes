@@ -14,7 +14,7 @@ export const nouvelId = () => Date.now().toString(36) + Math.random().toString(3
 export function ouvrir(stock) {
   let brut1, brut2; try { brut2 = stock.getItem(V2); brut1 = stock.getItem(V1); } catch { return erreur("indisponible", "Le stockage de l'appareil est inaccessible."); }
   if (brut2 !== null) {
-    try { const { donnees, rejets } = lireV2(JSON.parse(brut2)); if (rejets) ecrire(stock, V2_COPIE, brut2); return { etat: "v2", donnees, rejets, nouveauxEnV1: brut1 !== null && nouveautes(stock, brut1) > 0 }; }
+    try { const { donnees, rejets } = lireV2(JSON.parse(brut2)); if (rejets || !brut2.includes('"collection":{')) ecrire(stock, V2_COPIE, brut2); /* abîmée, ou d'avant les collections : copie exacte d'abord */ return { etat: "v2", donnees, rejets, nouveauxEnV1: brut1 !== null && nouveautes(stock, brut1) > 0 }; }
     catch (e) { return erreur("v2-illisible", e instanceof DonneesInvalides ? e.message : "Les données de Sept Fois 2 sont abîmées."); }
   }
   if (brut1 === null) return { etat: "neuf", donnees: vide() };

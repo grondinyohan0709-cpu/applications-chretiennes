@@ -1,6 +1,7 @@
 // Sept Fois 2, écran Aujourd'hui et gestion des habitudes. En chantier : ouvert par v2.html, la version 1 reste dans app.js.
-import { IDEES, GROUPES, DU_JOUR, TENUES, DECORS, TEINTS, CHEVEUX } from "./donnees.js";
-import { accorder, DISTINCTIONS, TENUE_AU, DECOR_AU } from "./acquis.js";
+import { IDEES, GROUPES, DU_JOUR, TENUES, TEINTS, CHEVEUX } from "./donnees.js";
+import { accorder, aDroit, DISTINCTIONS, lieuChoisi, ORIGINE, prochain, tenuePortee } from "./acquis.js";
+import { COLLECTION, PAR_ID } from "./collections.js";
 import { medaille, radar } from "./dessins.js";
 import { SOUS_TITRE, EXEMPLES, OBSTACLES, CONSIGNE_V2, domainePropose } from "./donnees-v2.js";
 import * as R from "./regles.js";
@@ -10,7 +11,7 @@ import { vide } from "./migration.js";
 import { VISUELS, visuel, simple } from "./visuels.js";
 import { lireListe, MAX_LISTE } from "./liste.js";
 import { peindre } from "./personnage.js";
-import { sonner } from "./son.js";
+import { carillon, sonner } from "./son.js";
 import { toucher } from "./tact.js";
 
 const page = document.getElementById("page"), onglets = document.getElementById("onglets"), boite = document.getElementById("boite"), message = document.getElementById("message");
@@ -48,32 +49,40 @@ const de = statut => d.habitudes.filter(h => h.statut === statut), aClasser = ()
 
 /* ---------- Personnage ---------- */
 
-// Une seule toile, gardée d'un affichage à l'autre : le personnage ne clignote pas quand on coche.
-const heros = Object.assign(document.createElement("canvas"), { className: "perso", width: 640, height: 870 });
-const tenuePortee = () => (d.droits.tenues.includes(d.perso.tenue) && TENUES.some(t => t.n === d.perso.tenue) ? d.perso.tenue : TENUES.filter(t => d.droits.tenues.includes(t.n)).pop()?.n ?? 1);
+// Le même élément, gardé d'un affichage à l'autre : le personnage ne clignote pas quand on coche.
+// La collection officielle s'affiche telle quelle. Les trois tenues d'origine passent par une toile, pour leur teint et leurs cheveux.
+const toile = () => Object.assign(document.createElement("canvas"), { className: "perso", width: 640, height: 870 });
+const disciple = () => { const x = Object.assign(document.createElement("span"), { className: "perso disciple" }); x.append(Object.assign(new Image(), { alt: "", width: 800, height: 1120 })); return x; };
+const heros = toile(), herosNeuf = disciple();
+const origineChoisie = () => (d.droits.tenues.includes(d.perso.tenue) && TENUES.some(t => t.n === d.perso.tenue) ? d.perso.tenue : TENUES.filter(t => d.droits.tenues.includes(t.n)).pop()?.n ?? 1);
 const couleurs = () => [TEINTS[d.perso.teint] ? d.perso.teint : "hale", CHEVEUX[d.perso.cheveux] ? d.perso.cheveux : "brun"];
+// On ne change l'image qu'une fois la nouvelle prête. Hors ligne et jamais vue : la miniature la remplace, le droit et le choix restent.
+const prete = async src => { const i = new Image(); i.src = src; await i.decode(); return src; };
+async function habiller(ou, x) { if (ou.dataset.id === x.id) return; ou.dataset.id = x.id; const src = await prete(x.image).catch(() => prete(x.petite)).catch(() => ""); if (ou.dataset.id !== x.id) return; if (src) ou.firstChild.src = src; else { ou.firstChild.removeAttribute("src"); delete ou.dataset.id; } if (src !== x.image) delete ou.dataset.id; }
 function placerHeros() {
-  const lieuHeros = page.querySelector("[data-heros]"); if (!lieuHeros) return; const t = tenuePortee(), [teint, cheveux] = couleurs();
-  lieuHeros.append(heros); if (heros.dataset.voulu !== [t, teint, cheveux, "debout"].join()) peindre(heros, t, teint, cheveux, true);
+  const lieuHeros = page.querySelector("[data-heros]"); if (!lieuHeros) return; const x = vitrine.essai?.genre === "tenues" ? vitrine.essai : tenuePortee(d);
+  if (x) { heros.remove(); lieuHeros.append(herosNeuf); return void habiller(herosNeuf, x); }
+  const t = origineChoisie(), [teint, cheveux] = couleurs(); herosNeuf.remove(); lieuHeros.append(heros); if (heros.dataset.voulu !== [t, teint, cheveux, "debout"].join()) peindre(heros, t, teint, cheveux, true);
 }
+const fond = x => `style="--photo:url(${x.image})"`; // le décor derrière le personnage
 
 /* ---------- Mon profil ---------- */
 
 const COURT = { travail: "Travail", mental: "Mental" }, IMAGE_DOMAINE = { spirituel: "bible", physique: "haltere", relations: "relations", travail: "dossier-documents", quotidien: "maison", mental: "livre-ouvert" };
 const nomCourt = id => d.domaines[id] || COURT[id] || nomDomaine(id), rondDomaine = id => `<span class="medaillon">${image(IMAGE_DOMAINE[id])}</span>`;
-const decor = () => (d.droits.decors.includes(d.perso.decor) && DECORS.some(x => x.id === d.perso.decor) ? d.perso.decor : "matin");
 const imageMedaille = id => `<img class="medaille-or" src="images/medailles/${id}.webp" alt="" width="480" height="682" decoding="async">`;
 const versProfil = () => `<a class="semence" href="#profil">${I.retour}Mon profil</a>`;
 // Les pratiques spirituelles comptent des cycles comme les autres, mais n'affichent pas de niveau : on ne note pas une foi.
 function profil() {
-  const P = C.profil(d), g = P.general, x = decor();
+  const P = C.profil(d), g = P.general;
   return `<header class="tete"><h1 tabindex="-1">Mon profil</h1><button class="rond" data-faire="reglages" aria-label="Réglages">${I.reglages}</button></header>${devise("Sept Fois")}
-<section class="identite"><a class="grand-heros scene decor-${x}" href="#apparence" data-heros aria-label="Changer mon apparence"></a><div class="palier">${medaille(g.n)}<h2>${g.titre}</h2><p class="devise">Niveau général<span class="lecteur"> : ${g.n}</span></p><p class="cycles">${s(g.cycles, "cycle")}</p><div class="jauge-v2" aria-hidden="true"><i style="width:${g.suivant ? g.cycles / g.suivant * 100 : 100}%"></i></div><p class="vers">${g.suivant ? `${g.cycles} / ${g.suivant} ${g.suivant > 1 ? "cycles" : "cycle"}<br>vers le niveau ${g.n + 1}` : "Dernier niveau atteint,<br>tes cycles comptent toujours"}</p></div></section>
+<section class="identite"><a class="grand-heros scene" ${fond(lieuChoisi(d))} href="#apparence" data-heros aria-label="Changer mon apparence"></a><div class="palier">${medaille(g.n)}<h2>${g.titre}</h2><p class="devise">Niveau général<span class="lecteur"> : ${g.n}</span></p><p class="cycles">${s(g.cycles, "cycle")}</p><div class="jauge-v2" aria-hidden="true"><i style="width:${g.suivant ? g.cycles / g.suivant * 100 : 100}%"></i></div><p class="vers">${g.suivant ? `${g.cycles} / ${g.suivant} ${g.suivant > 1 ? "cycles" : "cycle"}<br>vers le niveau ${g.n + 1}` : "Dernier niveau atteint,<br>tes cycles comptent toujours"}</p></div></section>
 <section class="domaines" aria-label="Mes six domaines">${radar(P.domaines.map(x => x.n))}${P.domaines.map(x => `<button class="dom dom-${x.id}" data-faire="domaine" data-id="${x.id}">${rondDomaine(x.id)}<b>${sur(nomCourt(x.id))}</b><small>${s(x.cycles, "cycle")}</small>${x.id === "spirituel" || !x.n ? "" : `<i>Niv. ${x.n}</i>`}</button>`).join("")}</section>
 <p class="petit sens">Ces niveaux comptent tes gestes. Ils ne disent rien de ta foi ni de ta valeur.</p>
 ${P.aClasser ? `<button class="ranger" data-faire="${aClasser().length ? "classer" : "horsDomaine"}"><span><b>${s(P.aClasser, "cycle")} à classer</b><small>Ils comptent déjà dans ton niveau général.</small></span>${I.suite}</button>` : ""}
 <a class="vers-source" href="#source"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="rayons" d="M24 1v7M24 40v7M1 20h7M40 20h7M8 5l5 5M40 5l-5 5M8 36l5-5M40 36l-5-5"/><path class="croix" d="M21.5 11h5v7h7v5h-7v14h-5V23h-7v-5h7z"/></svg>La Source${I.suite}</a>
-<nav class="suites" aria-label="Aller plus loin"><a href="#apparence">${image("tee-shirt-plie")}<span><b>Mon apparence</b><small>Teint, cheveux, tenue, décor</small></span>${I.suite}</a><a href="#recompenses">${image("cadeau")}<span><b>Mes récompenses</b><small>${s(d.distinctions.length, "distinction")}</small></span>${I.suite}</a></nav>`;
+${cadeaux()}${suivante()}
+<nav class="suites" aria-label="Aller plus loin"><a href="#apparence">${image("tee-shirt-plie")}<span><b>Mon apparence</b><small>${compteDe("tenues")}, ${compteDe("decors")}</small></span>${I.suite}</a><a href="#recompenses">${image("cadeau")}<span><b>Mes récompenses</b><small>${s(d.distinctions.length, "distinction")}</small></span>${I.suite}</a></nav>`;
 }
 // Une habitude dans son domaine : une branche, et un fruit à chaque seuil de cycles.
 const branche = (h, n) => { const suite = C.SEUILS.find(x => x > n); return `<li><button type="button" data-fermer="hab:${h.id}"><b>${sur(h.nom)}</b><span class="fruits" aria-hidden="true">${C.SEUILS.map(x => `<i class="${n >= x ? "mur" : x === suite ? "suivant" : ""}"><u>${x}</u></i>`).join("")}</span><small>${s(n, "cycle")}${suite ? `, prochain fruit à ${suite}` : ", tous les fruits sont mûrs"}</small></button></li>`; };
@@ -94,15 +103,63 @@ async function reglages() {
   await p; afficher(true); garder(); page.querySelector('[data-faire="reglages"]')?.focus({ preventScroll: true });
 }
 
-/* ---------- Mon apparence ---------- */
+/* ---------- Mon apparence : mes équipements, mes décors ---------- */
 
-const nuancier = (titre, nom, L, choisi) => `<fieldset class="nuancier"><legend>${titre}</legend><div>${Object.entries(L).map(([k, x]) => `<label title="${x.nom}"><input type="radio" name="${nom}" value="${k}" ${k === choisi ? "checked" : ""}><i style="background:rgb(${x.vue || x.c})"></i><span class="lecteur">${x.nom}</span></label>`).join("")}</div></fieldset>`;
+const MOTS = { tenues: ["Mes équipements", "équipement", "Porter", "Porté"], decors: ["Mes décors", "décor", "Utiliser", "Choisi"] };
+const vitrine = { genre: "tenues", essai: null, origine: false }; // essai : la pièce qu'on regarde, sans la porter
+const acquises = g => COLLECTION[g].filter(x => aDroit(d, x.id)), compteDe = g => `${s(acquises(g).length, MOTS[g][1])} sur ${COLLECTION[g].length}`;
+const cyclesFaits = () => C.profil(d).general.cycles, encore = x => Math.max(1, x.seuil - cyclesFaits()), porte = x => (x.genre === "tenues" ? tenuePortee(d) : lieuChoisi(d)) === x;
+const jauge = x => `<div class="jauge-v2" role="img" aria-label="${cyclesFaits()} cycles sur ${x.seuil}"><i style="width:${Math.min(100, cyclesFaits() / x.seuil * 100)}%"></i></div>`;
+const loupe = x => { const [a, b, c] = x.vue.map(n => n / 1000); return `<span class="loupe" aria-hidden="true" style="--piece:url(${x.image});--x:${a};--y:${b};--r:${c}"></span>`; };
+const cadenas = dessin("M7 11V8a5 5 0 0 1 10 0v3M5.5 11h13v9h-13z");
+const cadeaux = () => { const n = d.droits.aVoir.length; return n ? `<button class="ranger cadeau" data-faire="decouvrir">${image("cadeau")}<span><b>${n > 1 ? `${n} récompenses t’attendent` : "Une récompense t’attend"}</b><small>${n > 1 ? "Elles sont déjà à toi" : "Elle est déjà à toi"}. Touche pour découvrir.</small></span>${I.suite}</button>` : ""; };
+// La plus proche des prochaines récompenses, équipement ou décor.
+function suivante() {
+  const x = ["tenues", "decors"].map(g => prochain(d, COLLECTION[g])).filter(Boolean).sort((a, b) => a.seuil - b.seuil)[0]; if (!x) return "";
+  return `<a class="ranger suivante" href="#apparence" data-faire="voirPiece" data-id="${x.id}"><img class="${x.genre}" src="${x.petite}" alt="" width="60" height="84" decoding="async"><span><small>Prochaine récompense</small><b>${x.nom}</b>${jauge(x)}<small>${cyclesFaits()} / ${x.seuil} cycles</small></span>${I.suite}</a>`;
+}
+// Le panneau d'essai : à gauche le personnage dans son décor, à droite la pièce regardée et comment l'obtenir.
+function essai() {
+  const g = vitrine.genre, x = vitrine.essai || (g === "tenues" ? tenuePortee(d) : lieuChoisi(d)), a = x && aDroit(d, x.id), jour = a && d.droits.collection[x.id];
+  const cote = !x ? `<h2>${TENUES.find(t => t.n === origineChoisie()).nom}</h2><p class="petit">Une de tes tenues d’origine.</p><p class="porte">${I.fait}Porté</p>`
+    : `${x.vue ? loupe(x) : ""}<p class="rang">${x.genre === "tenues" ? "Équipement" : "Décor"} ${x.n}</p><h2>${x.nom}</h2>${x.piece ? `<p class="petit">${x.piece} ${x.premiere ? "en plus" : "en mieux"}</p>` : ""}${a ? (porte(x) ? `<p class="porte">${I.fait}${MOTS[x.genre][3]}</p>` : `<button class="bouton" data-faire="porter" data-id="${x.id}">${MOTS[x.genre][2]}</button>`) + (jour ? `<p class="petit">Reçu le ${R.dateDe(jour).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}</p>` : "") : `<p class="condition">À ${s(x.seuil, "cycle")}</p>${jauge(x)}<p class="petit">Encore ${s(encore(x), "cycle")}, à ton rythme.</p>`}`;
+  return `<div class="scene cadre-essai" ${fond(x?.genre === "decors" ? x : lieuChoisi(d))} data-heros></div><div class="cote-essai" aria-live="polite">${cote}</div>`;
+}
+const vignette = (x, suite) => { const a = aDroit(d, x.id); return `<li><button data-faire="regarder" data-id="${x.id}" class="${a ? "" : "loin"} ${x === suite ? "prochain" : ""} ${porte(x) ? "porte" : ""}" aria-pressed="${vitrine.essai === x}" aria-label="${x.nom}, ${a ? (porte(x) ? MOTS[x.genre][3].toLowerCase() : "débloqué") : `à ${s(x.seuil, "cycle")}`}"><span class="vignette"><img src="${x.petite}" alt="" loading="lazy" decoding="async" width="${x.vue ? 220 : 300}" height="${x.vue ? 308 : 450}">${a ? (porte(x) ? `<i>${I.fait}</i>` : "") : `<i>${cadenas}</i>`}</span><small>${a ? (x.vue ? x.n : x.nom) : s(x.seuil, "cycle")}</small></button></li>`; };
 function apparence() {
-  const t = tenuePortee(), x = decor(), carteChoix = (faire, id, nom, choisi, acquis, au, cadre) => `<button data-faire="${faire}" data-id="${id}" aria-pressed="${choisi}" ${acquis ? "" : "disabled"}>${cadre}<b>${nom}</b><small>${acquis ? (choisi ? "Choisi" : "") : `Au niveau ${au}`}</small></button>`;
-  return `${versProfil()}<header class="tete"><h1 tabindex="-1">Mon apparence</h1></header><div class="scene vue decor-${x}" data-heros></div>
-<section class="groupe pile">${nuancier("Teint", "teint", TEINTS, TEINTS[d.perso.teint] ? d.perso.teint : "hale")}${nuancier("Cheveux", "cheveux", CHEVEUX, CHEVEUX[d.perso.cheveux] ? d.perso.cheveux : "brun")}</section>
-<section class="groupe pile"><h2>Tenue</h2><div class="vitrine trois">${TENUES.map(y => carteChoix("tenue", y.n, y.nom, y.n === t, d.droits.tenues.includes(y.n), TENUE_AU[y.n], `<span class="cadre"><canvas class="perso" data-tenue="${y.n}" width="640" height="870"></canvas></span>`)).join("")}</div></section>
-<section class="groupe pile"><h2>Décor</h2><div class="vitrine trois decors">${DECORS.map(y => carteChoix("decor", y.id, y.nom, y.id === x, d.droits.decors.includes(y.id), DECOR_AU[y.id], `<span class="cadre scene decor-${y.id}"></span>`)).join("")}</div><p class="petit">Ce qui est débloqué le reste pour toujours.</p></section>`;
+  const g = vitrine.genre, L = COLLECTION[g], suite = prochain(d, L);
+  return `${versProfil()}<header class="tete"><h1 tabindex="-1">Mon apparence</h1></header>
+<div class="genres" role="group" aria-label="Collections">${["tenues", "decors"].map(k => `<button data-faire="collection" data-id="${k}" aria-pressed="${k === g}"><b>${MOTS[k][0]}</b><small>${acquises(k).length} sur ${COLLECTION[k].length}</small></button>`).join("")}</div>
+<section class="essai" aria-label="Aperçu">${essai()}</section>${cadeaux()}
+<p class="vers-suite">${suite ? `Prochain ${MOTS[g][1]} : <b>${suite.nom}</b>, encore ${s(encore(suite), "cycle")}.` : "Collection complète. Tout est à toi."}</p>
+<ul class="planche ${g}">${L.map(x => vignette(x, suite)).join("")}</ul>
+<p class="petit sens">Un cycle, c’est sept fois la même habitude, avec ou sans pause. Ce qui est débloqué le reste pour toujours, et ne dit rien de ta foi ni de ta valeur.</p>
+${g === "tenues" ? `<details class="origine" ${vitrine.origine ? "open" : ""}><summary>Mes tenues d’origine, avec teint et cheveux au choix</summary><div class="pile"><div class="vitrine trois">${TENUES.filter(t => d.droits.tenues.includes(t.n)).map(t => `<button data-faire="tenue" data-id="${t.n}" aria-pressed="${!tenuePortee(d) && t.n === origineChoisie()}"><span class="cadre"><canvas class="perso" data-tenue="${t.n}" width="640" height="870"></canvas></span><b>${t.nom}</b></button>`).join("")}</div>${nuancier("Teint", "teint", TEINTS, couleurs()[0])}${nuancier("Cheveux", "cheveux", CHEVEUX, couleurs()[1])}<p class="petit">Le teint et les cheveux ne changent que ces tenues-là. Les 50 équipements montrent toujours le même disciple.</p></div></details>` : ""}`;
+}
+const nuancier = (titre, nom, L, choisi) => `<fieldset class="nuancier"><legend>${titre}</legend><div>${Object.entries(L).map(([k, x]) => `<label title="${x.nom}"><input type="radio" name="${nom}" value="${k}" ${k === choisi ? "checked" : ""}><i style="background:rgb(${x.vue || x.c})"></i><span class="lecteur">${x.nom}</span></label>`).join("")}</div></fieldset>`;
+const peindreOrigine = () => { if (page.querySelector(".origine[open]")) for (const c of page.querySelectorAll("canvas[data-tenue]")) peindre(c, +c.dataset.tenue, ...couleurs(), true); };
+// Regarder ne refait que le panneau : la planche et ses images ne bougent pas.
+function regarder(id) {
+  vitrine.essai = PAR_ID[id]; for (const b of page.querySelectorAll(".planche button")) b.setAttribute("aria-pressed", b.dataset.id === id);
+  const p = page.querySelector(".essai"); p.innerHTML = typo(essai()); placerHeros(); if (p.getBoundingClientRect().bottom < 200) p.scrollIntoView({ block: "start", behavior: doux() ? "auto" : "smooth" });
+  const x = PAR_ID[id], y = prochain(d, COLLECTION[x.genre]); if (y && y !== x) prete(y.image).catch(() => {}); // seule la prochaine se charge d'avance
+}
+
+/* ---------- Une récompense arrive ---------- */
+
+let attente = null, rappel = null; const patienter = () => { clearTimeout(attente); attente = null; };
+for (const e of ["pointerdown", "keydown"]) addEventListener(e, patienter, { capture: true, passive: true }); // la personne continue ? On n'interrompt pas : le cadeau attend dans Mon profil.
+async function decouvrir() {
+  const L = d.droits.aVoir.map(id => PAR_ID[id]).filter(Boolean), suite = rappel; rappel = null; if (!L.length) return;
+  const t = L.filter(x => x.genre === "tenues").pop(), x = L.filter(y => y.genre === "decors").pop(), lot = L.length > 2 || L.filter(y => y.genre === "tenues").length > 1 || L.filter(y => y.genre === "decors").length > 1, lieu2 = x || lieuChoisi(d), habit = t || tenuePortee(d);
+  await Promise.race([Promise.allSettled([lieu2, habit].filter(Boolean).map(y => prete(y.image))), new Promise(r => setTimeout(r, 2500))]); if (boite.open) return;
+  const nombre = g => { const n = L.filter(y => y.genre === g).length; return n ? s(n, MOTS[g][1]) : ""; };
+  const p = ouvrir(`<form method="dialog" class="pile revelation"><div class="scene tableau" ${fond(lieu2)}><span class="aurore" aria-hidden="true"></span>${t && !lot ? loupe(t) : ""}</div><p class="rang">${lot ? "Tes cycles ont porté du fruit" : t && x ? "Nouvel équipement, nouveau décor" : t ? "Nouvel équipement" : "Nouveau décor"}</p><h2>${lot ? [nombre("tenues"), nombre("decors")].filter(Boolean).join(" et ") : [t, x].filter(Boolean).map(y => y.nom).join(", ")}</h2>${lot ? `<div class="lot-cadeaux" aria-hidden="true">${L.slice(-6).map(y => `<img src="${y.petite}" alt="" class="${y.genre}">`).join("")}</div>` : ""}<p>${lot ? "Tout est à toi, pour toujours." : t ? `${t.piece} ${t.premiere ? "en plus" : "en mieux"}. À toi pour toujours.` : "À toi pour toujours."}</p><button class="bouton" value="${lot ? "voir" : "oui"}">${lot ? "Voir ma collection" : t && x ? "Utiliser les deux" : t ? "Porter" : "Utiliser ce décor"}</button><button class="bouton second" value="non">${t ? "Plus tard" : "Continuer"}</button></form>`);
+  const scene = boite.querySelector(".tableau"); if (habit) { const h = disciple(); scene.append(h); habiller(h, habit); } else { const c = toile(); scene.append(c); peindre(c, origineChoisie(), ...couleurs(), true); }
+  d.droits.aVoir = []; nouveautes = false; garder(); if (d.reglages.sons) carillon(); if (d.reglages.vibrations && !doux()) toucher(false, .3);
+  const r = await p; if (r === "oui") { if (t) d.perso.apparence = t.id; if (x) d.perso.lieu = x.id; garder(); }
+  if (r === "voir") { vitrine.genre = t ? "tenues" : "decors"; vitrine.essai = null; if (lieu() !== "apparence") return void (location.hash = "apparence"); }
+  afficher(true); if (r === "oui") dire(t && x ? "Équipement porté, décor en place." : t ? `${t.nom} : c’est porté.` : "Décor en place.", suite || undefined); else if (suite) dire("Alléluia ! Un cycle de plus.", suite);
 }
 
 /* ---------- Mes récompenses ---------- */
@@ -148,7 +205,7 @@ function accueil() {
   const jour = jourVu(), actives = de("active"), dues = actives.filter(h => R.aFaire(h, d.faits, jour)), autres = actives.filter(h => !dues.includes(h)), faites = dues.filter(h => fait(h.id, jour)).length, reste = aClasser().length;
   const absent = !hier && actives.length && R.absence(d.faits, jour) >= 3 && d.retourVu !== jour, L = Object.keys(d.faits[jour] || {}).length;
   page.style.setProperty("--lueur", Math.min(1, .45 + L * .11).toFixed(2));
-  return `${retourSemence()}<header class="tete accueil-tete ${neuve ? "joie" : ""}"><span class="lointain decor-${decor()}" aria-hidden="true"></span><div><h1 tabindex="-1">${hier ? "Hier" : "Aujourd’hui"}</h1><p class="date">${dateLongue(jour)}${dues.length ? `, <span>${faites} sur ${dues.length}</span>` : ""}</p><p class="mot">${hier ? "Un oubli se rattrape." : SOUS_TITRE}</p></div><a class="heros" href="#profil" data-heros aria-label="Mon profil"></a><button class="rond" data-faire="ajouter" aria-label="Ajouter une habitude">${I.plus}</button></header>
+  return `${retourSemence()}<header class="tete accueil-tete ${neuve ? "joie" : ""}"><span class="lointain" ${fond(lieuChoisi(d))} aria-hidden="true"></span><div><h1 tabindex="-1">${hier ? "Hier" : "Aujourd’hui"}</h1><p class="date">${dateLongue(jour)}${dues.length ? `, <span>${faites} sur ${dues.length}</span>` : ""}</p><p class="mot">${hier ? "Un oubli se rattrape." : SOUS_TITRE}</p></div><a class="heros" href="#profil" data-heros aria-label="Mon profil"></a><button class="rond" data-faire="ajouter" aria-label="Ajouter une habitude">${I.plus}</button></header>
 ${absent ? `<section class="carte-v2 pile retour" aria-labelledby="t-retour"><h2 id="t-retour">Toutes tes pierres sont toujours là</h2><p>On reprend ? Une seule version courte suffit.</p><details class="aide"><summary>Qu’est-ce qui a coincé ?</summary><div class="puces" role="group" aria-label="Ce qui a coincé">${OBSTACLES.map(([n], i) => `<button data-faire="obstacle" data-id="${i}">${n}</button>`).join("")}</div><p class="conseil" aria-live="polite" hidden></p></details><button class="lien" data-faire="vu">Reprendre</button></section>` : ""}
 ${dues.length ? `<ul class="habs">${dues.map(h => carte(h, jour)).join("")}</ul>` : actives.length ? `<p class="repos">Rien de prévu. Le repos compte aussi.</p>` : `<section class="carte-v2 pile debut-v2">${rangee({ n: 3 })}<h2>${d.habitudes.length ? "Aucune habitude en cours" : "Bienvenue dans Sept Fois"}</h2><p>Chaque fois que tu agis, une pierre se pose. Sept pierres forment un cycle, et rien ne se perd.</p><button class="bouton" data-faire="creer">Créer ma première habitude</button><a class="bouton second" href="#habitudes">Choisir parmi des idées</a></section>`}
 ${dues.length && faites === dues.length ? `<p class="fini">Tout est fait. Tu peux t’arrêter là.</p>` : ""}
@@ -179,11 +236,11 @@ const lieu = () => { const h = location.hash.slice(1); return PAGES[h] ? h : "ac
 let premiere = true;
 function afficher(sansBouger = false) {
   if (jourAffiche !== aujourdhui()) { jourAffiche = aujourdhui(); hier = false; }
-  const l = lieu(), ouvert = sansBouger && !!page.querySelector("details.autres[open]");
-  page.innerHTML = typo(panne ? erreur() : PAGES[l][1]()); page.className = `v2 page-${l}`; document.body.classList.toggle("doux", doux()); neuve = null; placerHeros(); for (const c of page.querySelectorAll("canvas[data-tenue]")) peindre(c, +c.dataset.tenue, ...couleurs(), true);
+  const l = lieu(); if (l !== "apparence") vitrine.essai = null; const ouvert = sansBouger && !!page.querySelector("details.autres[open]");
+  page.innerHTML = typo(panne ? erreur() : PAGES[l][1]()); page.className = `v2 page-${l}`; document.body.classList.toggle("doux", doux()); neuve = null; placerHeros(); peindreOrigine();
   if (ouvert) page.querySelector("details.autres")?.setAttribute("open", "");
   for (const a of onglets.children) a.getAttribute("href") === "#" + (SOUS[l] || l) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
-  if (l === "profil") nouveautes = false; onglets.querySelector('[href="#profil"]').classList.toggle("nouveau", nouveautes);
+  if (l === "profil") nouveautes = false; onglets.querySelector('[href="#profil"]').classList.toggle("nouveau", nouveautes || (d.droits.aVoir.length > 0 && (SOUS[l] || l) !== "profil"));
   document.title = l === "accueil" ? "Sept Fois" : `${PAGES[l][0]}, Sept Fois`;
   if (!sansBouger) { void page.offsetWidth; page.classList.add("arrivee"); scrollTo(0, 0); if (!premiere) page.querySelector("h1")?.focus({ preventScroll: true }); }
   premiere = false;
@@ -285,7 +342,7 @@ async function classer() {
 // Une seule fois, au passage de l'ancienne version : ce qui est repris, et pourquoi le numéro de niveau change.
 async function accueillir() {
   const b = arrivee; arrivee = null; if (!b.faits && !d.habitudes.length) return;
-  await ouvrir(`<form method="dialog" class="pile"><h2>Tout est là</h2><p>Sept Fois a changé. Tes ${s(b.faits, "action")} sont ${b.faits > 1 ? "reprises" : "reprise"}, une par une : cela fait déjà <b>${s(b.nouveau.cycles, "cycle terminé")}</b>.</p>${rangee({ n: 7, plein: true })}<p>Avant, l’application comptait des points. Maintenant, faire sept fois la même habitude termine un cycle. C’est tout.</p><p class="petit">Le numéro de ton niveau peut donc changer. L’ancien (niveau ${b.ancien.niveau}, « ${b.ancien.titre} », ${b.ancien.xp} points) est gardé, avec tes tenues, tes décors et tes récompenses.</p><button class="bouton" value="oui">Continuer</button></form>`);
+  await ouvrir(`<form method="dialog" class="pile"><h2>Tout est là</h2><p>Sept Fois a changé. Tes ${s(b.faits, "action")} sont ${b.faits > 1 ? "reprises" : "reprise"}, une par une : cela fait déjà <b>${s(b.nouveau.cycles, "cycle terminé")}</b>.</p>${rangee({ n: 7, plein: true })}<p>Avant, l’application comptait des points. Maintenant, faire sept fois la même habitude termine un cycle. C’est tout.</p><p class="petit">Le numéro de ton niveau peut donc changer. L’ancien (niveau ${b.ancien.niveau}, « ${b.ancien.titre} », ${b.ancien.xp} points) est gardé, avec tes tenues et tes récompenses. Tes décors ont pris leur nouvelle image.</p><button class="bouton" value="oui">Continuer</button></form>`);
   if (b.habitudesAClasser) await classer();
 }
 
@@ -296,7 +353,8 @@ function poser(id, type) {
   const li = page.querySelector(`[data-hab="${id}"]`); if (li && haut !== undefined) scrollBy(0, li.getBoundingClientRect().top - haut); li?.querySelector(".valider").focus({ preventScroll: true });
   if (!garder()) return; navigator.storage?.persist?.().catch(() => {});
   const g = C.profil(d).general;
-  if (r.cycleClos) dire(g.n > niveau ? `Alléluia ! Niveau ${g.n}, ${g.titre}.` : "Alléluia ! Un cycle de plus.", { nom: "Faire le point", faire: () => point(id) });
+  if (!r.cycleClos) return; const bilan = { nom: "Faire le point", faire: () => point(id) }; dire(g.n > niveau ? `Alléluia ! Niveau ${g.n}, ${g.titre}.` : "Alléluia ! Un cycle de plus.", bilan);
+  if (d.droits.aVoir.length) { patienter(); attente = setTimeout(() => { attente = null; if (!boite.open && lieu() === "accueil" && !document.hidden) { rappel = bilan; decouvrir(); } }, doux() ? 1800 : 3000); }
 }
 async function point(id) {
   const h = S.trouver(d, id), r = await ouvrir(`<form method="dialog" class="pile"><h2>Où en es-tu ?</h2><p>Sept fois « ${sur(h.nom)} ». Comment tu le vis ?</p><button class="bouton second" value="naturel">Ça devient naturel</button><button class="bouton second" value="vient">Ça vient, je continue</button><button class="bouton second" value="dur">C’est encore difficile</button><button class="lien" value="non">Passer</button></form>`);
@@ -312,7 +370,10 @@ const faire = {
   },
   son() { d.reglages.sons = !d.reglages.sons; afficher(true); garder(); if (d.reglages.sons) sonner(false, 0); page.querySelector(".son")?.focus({ preventScroll: true }); },
   courte: id => poser(id, "courte"), fiche, classer, domaine, reglages, joie, distinction,
-  tenue(n) { d.perso.tenue = +n; choisir("tenue", n); }, decor(x) { d.perso.decor = x; choisir("decor", x); },
+  regarder, decouvrir, voirPiece(id) { vitrine.essai = PAR_ID[id]; vitrine.genre = PAR_ID[id].genre; },
+  collection(g) { vitrine.genre = g; vitrine.essai = null; afficher(true); page.querySelector(`[data-faire="collection"][data-id="${g}"]`).focus({ preventScroll: true }); },
+  porter(id) { const x = PAR_ID[id]; if (!aDroit(d, id)) return; d.perso[x.genre === "tenues" ? "apparence" : "lieu"] = id; vitrine.essai = x; d.droits.aVoir = d.droits.aVoir.filter(y => y !== id); const y = scrollY; afficher(true); scrollTo(0, y); garder() && dire(x.genre === "tenues" ? "C’est porté." : "Décor en place."); page.querySelector(`.planche [data-id="${id}"]`)?.focus({ preventScroll: true }); },
+  tenue(n) { d.perso.tenue = +n; d.perso.apparence = ORIGINE; vitrine.essai = null; choisir("tenue", n); },
   vivre(id) { d.recompenses.find(r => r.id === id).etat = "vecue"; afficher(true); garder() && dire("Profite, c’est pour ça qu’elle est là."); },
   oterJoie(id) { const i = d.recompenses.findIndex(r => r.id === id), [r] = d.recompenses.splice(i, 1); afficher(true); garder() && dire("Retirée.", { nom: "Annuler", faire: () => { d.recompenses.splice(i, 0, r); garder(); afficher(true); } }); },
   horsDomaine: () => ouvrir(`<form method="dialog" class="pile"><h2>Des cycles d’avant</h2><p>Ils viennent d’habitudes dont le domaine n’était pas connu. Ils restent comptés dans ton niveau général.</p><button class="bouton" value="oui">D’accord</button></form>`),
@@ -327,12 +388,13 @@ const faire = {
 function choisir(quoi, id) { afficher(true); garder(); page.querySelector(`[data-faire="${quoi}"][data-id="${id}"]`)?.focus({ preventScroll: true }); }
 page.addEventListener("click", e => { const b = e.target.closest("[data-faire]"); if (b) faire[b.dataset.faire](b.dataset.id, b); });
 page.addEventListener("change", e => {
-  if (["teint", "cheveux"].includes(e.target.name)) { d.perso[e.target.name] = e.target.value; placerHeros(); for (const c of page.querySelectorAll("canvas[data-tenue]")) peindre(c, +c.dataset.tenue, ...couleurs(), true); return void garder(); }
+  if (["teint", "cheveux"].includes(e.target.name)) { d.perso[e.target.name] = e.target.value; placerHeros(); peindreOrigine(); return void garder(); }
   if (e.target.name !== "idee") return; const { value, checked } = e.target, q = IDEES[value], ici = () => page.querySelector(`[name="idee"][value="${value}"]`), haut = ici().parentElement.getBoundingClientRect().top;
   if (checked) { const vieille = d.habitudes.find(h => h.statut === "archivee" && simple(h.nom) === simple(q.nom)); if (vieille) S.changerStatut(d, vieille.id, "active"); const n = vieille || S.ecrireHabitude(d, depuis(q)); afficher(true); garder() && dire(vieille ? "De retour, avec ses pierres." : "Habitude ajoutée.", { nom: "Annuler", faire: () => { S.retirer(d, n.id); garder(); afficher(true); } }); }
   else retirer(d.habitudes.filter(h => h.statut !== "archivee" && simple(h.nom) === simple(q.nom)).map(h => h.id));
   scrollBy(0, ici().parentElement.getBoundingClientRect().top - haut); ici().focus({ preventScroll: true });
 });
+page.addEventListener("toggle", e => { if (e.target.matches(".origine")) { vitrine.origine = e.target.open; peindreOrigine(); } }, true);
 addEventListener("hashchange", () => { taire(); if (boite.open) boite.close(); hier = false; afficher(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && jourAffiche !== aujourdhui() && !boite.open) afficher(true); });
 addEventListener("storage", e => { if (e.key === S.V2 || e.key === null) { charger(); if (!boite.open) afficher(true); } });
