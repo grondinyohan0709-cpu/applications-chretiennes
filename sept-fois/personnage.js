@@ -1,7 +1,8 @@
 // Dessine le personnage et change la couleur de sa peau et de ses cheveux, sans rien envoyer : tout se passe dans la page.
 // images/tenue-N.webp : le personnage détouré. images/masque-N.webp : rouge = peau, vert = cheveux.
 import { TEINTS, CHEVEUX } from "./donnees.js";
-export const L = 640, H = 960;
+// images/debout-N.webp : le même sans son socle, pour le poser dans un décor (mêmes coordonnées, donc mêmes masques).
+export const L = 640, H = 960, H_DEBOUT = 870;
 // Couleur et clarté de départ, mesurées sur chaque image : [clarté, rouge, vert, bleu]
 const DEPART = { 1: [[121, 159, 91, 42], [57, 64, 38, 19]], 2: [[127, 167, 96, 43], [58, 68, 39, 17]], 3: [[129, 175, 96, 39], [55, 68, 35, 11]] };
 const clarte = (r, v, b) => .3 * r + .59 * v + .11 * b, prets = new Map(), images = new Map();
@@ -19,8 +20,8 @@ function teindre(p, m, canal, vers, [cl, dr, dv, db]) {
     p[i] = r + (doux(cr * n) + er * vers.g - r) * k; p[i + 1] = v + (doux(cv * n) + ev * vers.g - v) * k; p[i + 2] = b + (doux(cb * n) + eb * vers.g - b) * k;
   }
 }
-async function preparer(tenue, teint, cheveux) {
-  const c = toile(), x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(await charger(`images/tenue-${tenue}.webp`), 0, 0, L, H);
+async function preparer(tenue, teint, cheveux, debout) {
+  const c = toile(), x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(await charger(`images/${debout ? "debout" : "tenue"}-${tenue}.webp`), 0, 0, L, debout ? H_DEBOUT : H);
   if (TEINTS[teint].c || CHEVEUX[cheveux].c) {
     const y = toile().getContext("2d", { willReadFrequently: true }); y.drawImage(await charger(`images/masque-${tenue}.webp`), 0, 0, L, H);
     const d = x.getImageData(0, 0, L, H), m = y.getImageData(0, 0, L, H).data;
@@ -28,8 +29,10 @@ async function preparer(tenue, teint, cheveux) {
   }
   return c;
 }
-export async function peindre(cible, tenue, teint, cheveux) {
-  const cle = [tenue, teint, cheveux].join(); cible.dataset.voulu = cle;
-  if (!prets.has(cle)) { if (prets.size > 5) prets.delete(prets.keys().next().value); prets.set(cle, preparer(tenue, teint, cheveux)); }
-  try { const c = await prets.get(cle); if (cible.dataset.voulu !== cle) return; cible.width = L; cible.height = H; cible.getContext("2d").drawImage(c, 0, 0); cible.dataset.peint = cle; } catch { prets.delete(cle); }
+// L'ombre au sol, sous chaque pied : sans elle, le personnage flotte.
+function ombre(x) { for (const [cx, cy, rx, ry, a] of [[310, 850, 250, 18, .3], [222, 845, 105, 13, .55], [398, 855, 105, 12, .55]]) { x.save(); x.translate(cx, cy); x.scale(rx, ry); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgb(40 22 6 / ${a})`); g.addColorStop(.5, `rgb(40 22 6 / ${a * .55})`); g.addColorStop(1, "rgb(40 22 6 / 0)"); x.fillStyle = g; x.fillRect(-1, -1, 2, 2); x.restore(); } }
+export async function peindre(cible, tenue, teint, cheveux, debout = false) {
+  const cle = [tenue, teint, cheveux, ...(debout ? ["debout"] : [])].join(); cible.dataset.voulu = cle;
+  if (!prets.has(cle)) { if (prets.size > 5) prets.delete(prets.keys().next().value); prets.set(cle, preparer(tenue, teint, cheveux, debout)); }
+  try { const c = await prets.get(cle); if (cible.dataset.voulu !== cle) return; cible.width = L; cible.height = debout ? H_DEBOUT : H; const x = cible.getContext("2d"); if (debout) ombre(x); x.drawImage(c, 0, 0); cible.dataset.peint = cle; } catch { prets.delete(cle); }
 }

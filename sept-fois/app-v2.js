@@ -49,12 +49,12 @@ const de = statut => d.habitudes.filter(h => h.statut === statut), aClasser = ()
 /* ---------- Personnage ---------- */
 
 // Une seule toile, gardée d'un affichage à l'autre : le personnage ne clignote pas quand on coche.
-const heros = Object.assign(document.createElement("canvas"), { className: "perso", width: 640, height: 960 });
+const heros = Object.assign(document.createElement("canvas"), { className: "perso", width: 640, height: 870 });
 const tenuePortee = () => (d.droits.tenues.includes(d.perso.tenue) && TENUES.some(t => t.n === d.perso.tenue) ? d.perso.tenue : TENUES.filter(t => d.droits.tenues.includes(t.n)).pop()?.n ?? 1);
 const couleurs = () => [TEINTS[d.perso.teint] ? d.perso.teint : "hale", CHEVEUX[d.perso.cheveux] ? d.perso.cheveux : "brun"];
 function placerHeros() {
   const lieuHeros = page.querySelector("[data-heros]"); if (!lieuHeros) return; const t = tenuePortee(), [teint, cheveux] = couleurs();
-  lieuHeros.append(heros); if (heros.dataset.voulu !== [t, teint, cheveux].join()) peindre(heros, t, teint, cheveux);
+  lieuHeros.append(heros); if (heros.dataset.voulu !== [t, teint, cheveux, "debout"].join()) peindre(heros, t, teint, cheveux, true);
 }
 
 /* ---------- Mon profil ---------- */
@@ -62,25 +62,30 @@ function placerHeros() {
 const COURT = { travail: "Travail", mental: "Mental" }, IMAGE_DOMAINE = { spirituel: "bible", physique: "haltere", relations: "relations", travail: "dossier-documents", quotidien: "maison", mental: "livre-ouvert" };
 const nomCourt = id => d.domaines[id] || COURT[id] || nomDomaine(id), rondDomaine = id => `<span class="medaillon">${image(IMAGE_DOMAINE[id])}</span>`;
 const decor = () => (d.droits.decors.includes(d.perso.decor) && DECORS.some(x => x.id === d.perso.decor) ? d.perso.decor : "matin");
+const imageMedaille = id => `<img class="medaille-or" src="images/medailles/${id}.webp" alt="" width="480" height="682" decoding="async">`;
 const versProfil = () => `<a class="semence" href="#profil">${I.retour}Mon profil</a>`;
 // Les pratiques spirituelles comptent des cycles comme les autres, mais n'affichent pas de niveau : on ne note pas une foi.
 function profil() {
   const P = C.profil(d), g = P.general, x = decor();
   return `<header class="tete"><h1 tabindex="-1">Mon profil</h1><button class="rond" data-faire="reglages" aria-label="Réglages">${I.reglages}</button></header>${devise("Sept Fois")}
-<section class="identite"><a class="grand-heros ${x === "matin" ? "" : `scene decor-${x}`}" href="#apparence" data-heros aria-label="Changer mon apparence"></a><div class="palier">${medaille(g.n)}<h2>${g.titre}</h2><p class="devise">Niveau général<span class="lecteur"> : ${g.n}</span></p><p class="cycles">${s(g.cycles, "cycle")}</p><div class="jauge-v2" aria-hidden="true"><i style="width:${g.suivant ? g.cycles / g.suivant * 100 : 100}%"></i></div><p class="vers">${g.suivant ? `${g.cycles} / ${g.suivant} ${g.suivant > 1 ? "cycles" : "cycle"}<br>vers le niveau ${g.n + 1}` : "Dernier niveau atteint,<br>tes cycles comptent toujours"}</p></div></section>
+<section class="identite"><a class="grand-heros scene decor-${x}" href="#apparence" data-heros aria-label="Changer mon apparence"></a><div class="palier">${medaille(g.n)}<h2>${g.titre}</h2><p class="devise">Niveau général<span class="lecteur"> : ${g.n}</span></p><p class="cycles">${s(g.cycles, "cycle")}</p><div class="jauge-v2" aria-hidden="true"><i style="width:${g.suivant ? g.cycles / g.suivant * 100 : 100}%"></i></div><p class="vers">${g.suivant ? `${g.cycles} / ${g.suivant} ${g.suivant > 1 ? "cycles" : "cycle"}<br>vers le niveau ${g.n + 1}` : "Dernier niveau atteint,<br>tes cycles comptent toujours"}</p></div></section>
 <section class="domaines" aria-label="Mes six domaines">${radar(P.domaines.map(x => x.n))}${P.domaines.map(x => `<button class="dom dom-${x.id}" data-faire="domaine" data-id="${x.id}">${rondDomaine(x.id)}<b>${sur(nomCourt(x.id))}</b><small>${s(x.cycles, "cycle")}</small>${x.id === "spirituel" || !x.n ? "" : `<i>Niv. ${x.n}</i>`}</button>`).join("")}</section>
 <p class="petit sens">Ces niveaux comptent tes gestes. Ils ne disent rien de ta foi ni de ta valeur.</p>
 ${P.aClasser ? `<button class="ranger" data-faire="${aClasser().length ? "classer" : "horsDomaine"}"><span><b>${s(P.aClasser, "cycle")} à classer</b><small>Ils comptent déjà dans ton niveau général.</small></span>${I.suite}</button>` : ""}
 <a class="vers-source" href="#source"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="rayons" d="M24 1v7M24 40v7M1 20h7M40 20h7M8 5l5 5M40 5l-5 5M8 36l5-5M40 36l-5-5"/><path class="croix" d="M21.5 11h5v7h7v5h-7v14h-5V23h-7v-5h7z"/></svg>La Source${I.suite}</a>
 <nav class="suites" aria-label="Aller plus loin"><a href="#apparence">${image("tee-shirt-plie")}<span><b>Mon apparence</b><small>Teint, cheveux, tenue, décor</small></span>${I.suite}</a><a href="#recompenses">${image("cadeau")}<span><b>Mes récompenses</b><small>${s(d.distinctions.length, "distinction")}</small></span>${I.suite}</a></nav>`;
 }
+// Une habitude dans son domaine : une branche, et un fruit à chaque seuil de cycles.
+const branche = (h, n) => { const suite = C.SEUILS.find(x => x > n); return `<li><button type="button" data-fermer="hab:${h.id}"><b>${sur(h.nom)}</b><span class="fruits" aria-hidden="true">${C.SEUILS.map(x => `<i class="${n >= x ? "mur" : x === suite ? "suivant" : ""}"><u>${x}</u></i>`).join("")}</span><small>${s(n, "cycle")}${suite ? `, prochain fruit à ${suite}` : ", tous les fruits sont mûrs"}</small></button></li>`; };
 async function domaine(id) {
   const x = C.profil(d).domaines.find(y => y.id === id), origine = C.DOMAINES_RPG.find(y => y.id === id).nom, compte = h => C.cyclesDe(d.faits, h.id).cycles.filter(c => c.domaine === id).length, L = d.habitudes.map(h => [h, compte(h)]).filter(([h, n]) => n || (h.domaine === id && h.statut !== "archivee")).sort((a, b) => b[1] - a[1]);
   const p = ouvrir(`<form method="dialog" class="pile fiche fiche-v2"><header>${rondDomaine(id)}<div><h2>${sur(x.nom)}</h2><p class="petit">${s(x.cycles, "cycle terminé")}${id === "spirituel" ? "" : `. Niveau ${x.n}, ${x.titre}`}</p></div></header>
 ${id === "spirituel" ? `<p>Ici, on compte des gestes que tu as choisis. Dieu ne t’aime ni plus ni moins selon ce nombre.</p>` : x.suivant ? `<p>Encore ${s(x.reste, "cycle")} pour le niveau ${x.n + 1}.</p>` : `<p>Dernier niveau atteint. Tes cycles comptent toujours.</p>`}
-${L.length ? `<dl>${L.map(([h, n]) => `<div class="cote"><dd>${sur(h.nom)}</dd><dt>${s(n, "cycle")}</dt></div>`).join("")}</dl>` : `<p>Aucune habitude ici pour l’instant. Rien ne t’oblige à remplir tous les domaines.</p>`}
-<details class="aide"><summary>Renommer ce domaine</summary><div class="pile"><label class="case"><span>Nom</span><input name="nom" maxlength="40" autocomplete="off" value="${sur(d.domaines[id] || "")}" placeholder="${origine}"></label><button class="bouton" value="oui">Enregistrer</button></div></details><button type="button" class="bouton second" data-fermer>Fermer</button></form>`), f = boite.querySelector("form");
-  f.querySelector("[data-fermer]").onclick = () => boite.close("non"); if (await p !== "oui") return;
+${L.length ? `<ul class="branches">${L.map(([h, n]) => branche(h, n)).join("")}</ul><p class="petit">Chaque habitude est une branche. Ses fruits mûrissent à ${C.SEUILS.slice(0, -1).join(", ")} et ${C.SEUILS.at(-1)} cycles.</p>` : `<p>Aucune branche ici pour l’instant. Rien ne t’oblige à remplir tous les domaines.</p>`}
+<button type="button" class="bouton" data-fermer="ajouter">Ajouter une habitude ici</button>
+<details class="aide"><summary>Renommer ce domaine</summary><div class="pile"><label class="case"><span>Nom</span><input name="nom" maxlength="40" autocomplete="off" value="${sur(d.domaines[id] || "")}" placeholder="${origine}"></label><button class="bouton second" value="oui">Enregistrer</button></div></details><button type="button" class="bouton second" data-fermer="non">Fermer</button></form>`), f = boite.querySelector("form");
+  for (const b of f.querySelectorAll("[data-fermer]")) b.onclick = () => boite.close(b.dataset.fermer); const r = await p;
+  if (r === "ajouter") return faire.creer(id); if (r.startsWith("hab:")) return fiche(r.slice(4)); if (r !== "oui") return;
   const n = f.elements.nom.value.trim(); if (n && n !== origine) d.domaines[id] = n; else delete d.domaines[id]; afficher(true); garder() && dire("Nom enregistré."); page.querySelector(`.dom-${id}`)?.focus({ preventScroll: true });
 }
 async function reglages() {
@@ -96,7 +101,7 @@ function apparence() {
   const t = tenuePortee(), x = decor(), carteChoix = (faire, id, nom, choisi, acquis, au, cadre) => `<button data-faire="${faire}" data-id="${id}" aria-pressed="${choisi}" ${acquis ? "" : "disabled"}>${cadre}<b>${nom}</b><small>${acquis ? (choisi ? "Choisi" : "") : `Au niveau ${au}`}</small></button>`;
   return `${versProfil()}<header class="tete"><h1 tabindex="-1">Mon apparence</h1></header><div class="scene vue decor-${x}" data-heros></div>
 <section class="groupe pile">${nuancier("Teint", "teint", TEINTS, TEINTS[d.perso.teint] ? d.perso.teint : "hale")}${nuancier("Cheveux", "cheveux", CHEVEUX, CHEVEUX[d.perso.cheveux] ? d.perso.cheveux : "brun")}</section>
-<section class="groupe pile"><h2>Tenue</h2><div class="vitrine trois">${TENUES.map(y => carteChoix("tenue", y.n, y.nom, y.n === t, d.droits.tenues.includes(y.n), TENUE_AU[y.n], `<span class="cadre"><canvas class="perso" data-tenue="${y.n}" width="640" height="960"></canvas></span>`)).join("")}</div></section>
+<section class="groupe pile"><h2>Tenue</h2><div class="vitrine trois">${TENUES.map(y => carteChoix("tenue", y.n, y.nom, y.n === t, d.droits.tenues.includes(y.n), TENUE_AU[y.n], `<span class="cadre"><canvas class="perso" data-tenue="${y.n}" width="640" height="870"></canvas></span>`)).join("")}</div></section>
 <section class="groupe pile"><h2>Décor</h2><div class="vitrine trois decors">${DECORS.map(y => carteChoix("decor", y.id, y.nom, y.id === x, d.droits.decors.includes(y.id), DECOR_AU[y.id], `<span class="cadre scene decor-${y.id}"></span>`)).join("")}</div><p class="petit">Ce qui est débloqué le reste pour toujours.</p></section>`;
 }
 
@@ -105,9 +110,13 @@ function apparence() {
 function recompenses() {
   const n = C.profil(d).general.cycles, etatJoie = r => ({ vecue: "Vécue", acquise: "À toi, profites-en" }[r.etat] || (r.jalon ? `À ${s(r.jalon, "cycle")}, encore ${r.jalon - n}` : "Choisis à nouveau son moment")), a = d.ancien;
   return `${versProfil()}<header class="tete"><h1 tabindex="-1">Mes récompenses</h1></header>${devise("Ce qui est acquis le reste.")}
-<section class="groupe pile"><h2>Distinctions</h2><ul class="distinctions">${DISTINCTIONS.map(x => { const y = d.distinctions.find(z => z.id === x.id); return `<li class="${y ? "" : "loin"}"><span class="medaillon">${image(x.visuel)}</span><b>${x.nom}</b><small>${y ? `${y.jour ? R.dateDe(y.jour).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : ""}${y.preuves[0] ? `<br>${sur(y.preuves[0])}` : ""}` : x.quoi}</small></li>`; }).join("")}</ul></section>
+<section class="groupe pile"><h2>Distinctions</h2><ul class="distinctions">${DISTINCTIONS.map(x => { const y = d.distinctions.find(z => z.id === x.id); return `<li class="${y ? "" : "loin"}"><button data-faire="distinction" data-id="${x.id}">${imageMedaille(x.id)}<b>${x.nom}</b><small>${y ? `${y.jour ? R.dateDe(y.jour).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : ""}${y.preuves[0] ? `<br>${sur(y.preuves[0])}` : ""}` : x.quoi}</small></button></li>`; }).join("")}</ul></section>
 <section class="groupe pile"><h2>Mes petites joies</h2><p>Promets-toi une vraie petite joie : un café avec un ami, une sortie, un livre.</p>${d.recompenses.length ? `<ul class="joies">${d.recompenses.map(r => `<li><span><b>${sur(r.nom)}</b><small>${etatJoie(r)}</small></span>${r.etat === "acquise" ? `<button class="lien" data-faire="vivre" data-id="${r.id}">C’est fait</button>` : r.etat === "prevue" && !r.jalon ? `<button class="lien" data-faire="joie" data-id="${r.id}">Choisir</button>` : `<button class="lien" data-faire="oterJoie" data-id="${r.id}" aria-label="Retirer ${sur(r.nom)}">Retirer</button>`}</li>`).join("")}</ul>` : ""}<button class="bouton second" data-faire="joie">Ajouter une joie</button></section>
 ${a && (a.xp || a.joursActifs) ? `<section class="groupe pile"><h2>Mon parcours avant la refonte</h2><p>Gardé tel quel, à part de tes cycles.</p><dl>${[["Niveau", `${a.niveau}, « ${a.titre} »`], ["Points", a.xp], ["Jours actifs", a.joursActifs], ["« 7 » construits", a.sept]].map(([k, v]) => `<div class="cote"><dt>${k}</dt><dd>${sur(v)}</dd></div>`).join("")}</dl></section>` : ""}`;
+}
+async function distinction(id) {
+  const x = DISTINCTIONS.find(y => y.id === id), y = d.distinctions.find(z => z.id === id);
+  await ouvrir(`<form method="dialog" class="pile grande-medaille ${y ? "" : "loin"}"><span class="ecrin">${imageMedaille(id)}</span><h2>${x.nom}</h2>${y ? `<p class="mot">${x.sens}</p><p class="petit">${x.quoi}${y.jour ? `. Reçue le ${R.dateDe(y.jour).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}` : ""}${y.preuves[0] ? `, ${sur(y.preuves[0])}` : ""}.</p>` : `<p>${x.quoi}.</p><p class="petit">Elle t’attend, sans date limite.</p>`}<button class="bouton second" value="non">Fermer</button></form>`);
 }
 async function joie(id) {
   const r = id && d.recompenses.find(x => x.id === id), g = C.profil(d).general, L = C.SEUILS.map((c, i) => [c, `Niveau ${i + 1} (${s(c, "cycle")})`]).filter(([c]) => c > g.cycles), choix = L.length ? L : [10, 25, 50].map(n => [g.cycles + n, `Dans ${n} cycles`]);
@@ -123,10 +132,12 @@ const source = () => `${versProfil()}<header class="tete"><h1 tabindex="-1">La S
 
 // Le jour où la septième pierre est posée, on garde les sept pierres à l'écran. Le cycle suivant s'ouvre le lendemain.
 function etat(h, jour) { const c = C.cyclesDe(d.faits, h.id), plein = !!fait(h.id, jour) && c.pierres === 0 && c.cycles.length > 0; return { ...c, plein, n: plein ? 7 : c.pierres }; }
+const ordinal = n => (n === 1 ? "1er" : `${n}e`);
 const rangee = (e, neuf) => `<span class="rangee ${e.plein ? "pleine" : e.n === 6 ? "presque" : ""}" role="img" aria-label="${s(e.n, "pierre")} sur 7">${[1, 2, 3, 4, 5, 6, 7].map(i => (neuf && i === e.n ? `<i class="${i === 7 ? "or" : ""}"><u style="--i:${i}" class="posee neuve"></u></i>` : `<i style="--i:${i}" class="${i <= e.n ? "posee" : ""} ${i === 7 ? "or" : ""}"></i>`)).join("")}</span>`;
 function carte(h, jour) {
   const f = fait(h.id, jour), e = etat(h, jour), sem = h.rythme.genre === "semaine";
-  const detail = [f?.type === "courte" ? "Version courte faite" : "", h.mode === "remplacer" && h.alternative && !f ? `À la place : ${sur(h.alternative)}` : "", sem ? `${R.foisCetteSemaine(d.faits, h.id, jour)} sur ${h.rythme.fois} cette semaine` : ""].filter(Boolean).join(". ");
+  const rang = e.cycles.length; // le compteur repart, le cycle reste : on le montre
+  const detail = [e.plein ? `${ordinal(rang)} cycle terminé, gardé pour toujours` : rang ? `${ordinal(rang + 1)} cycle` : "", f?.type === "courte" ? "Version courte, même pierre" : "", h.mode === "remplacer" && h.alternative && !f ? `À la place : ${sur(h.alternative)}` : "", sem ? `${R.foisCetteSemaine(d.faits, h.id, jour)} sur ${h.rythme.fois} cette semaine` : ""].filter(Boolean).join(". ");
   return `<li class="hab ${f ? "faite" : ""} ${neuve === h.id ? "choc" : ""} ${neuve === h.id && e.plein ? "fete" : ""}" data-hab="${h.id}">${neuve === h.id && e.plein ? `<em class="alleluia" aria-hidden="true">Alléluia !</em>` : ""}${medaillon(h)}<div class="corps"><div class="ligne"><button class="nom" data-faire="fiche" data-id="${h.id}"><span>${sur(h.nom)}⁠${I.suite}</span></button><b class="compte" aria-hidden="true">${e.n}/7</b></div>${rangee(e, neuve === h.id)}${detail ? `<small>${detail}</small>` : ""}</div>
 <button class="valider" data-faire="valider" data-id="${h.id}" aria-pressed="${!!f}" aria-label="${sur(h.nom)}, ${hier ? "fait hier" : "fait aujourd’hui"}"><i>${I.fait}</i></button>${!f && h.courte ? `<button class="courte" data-faire="courte" data-id="${h.id}"><span>Ou juste : ${sur(h.courte)}</span></button>` : ""}</li>`;
 }
@@ -137,7 +148,7 @@ function accueil() {
   const jour = jourVu(), actives = de("active"), dues = actives.filter(h => R.aFaire(h, d.faits, jour)), autres = actives.filter(h => !dues.includes(h)), faites = dues.filter(h => fait(h.id, jour)).length, reste = aClasser().length;
   const absent = !hier && actives.length && R.absence(d.faits, jour) >= 3 && d.retourVu !== jour, L = Object.keys(d.faits[jour] || {}).length;
   page.style.setProperty("--lueur", Math.min(1, .45 + L * .11).toFixed(2));
-  return `${retourSemence()}<header class="tete accueil-tete ${neuve ? "joie" : ""}"><div><h1 tabindex="-1">${hier ? "Hier" : "Aujourd’hui"}</h1><p class="date">${dateLongue(jour)}${dues.length ? `, <span>${faites} sur ${dues.length}</span>` : ""}</p><p class="mot">${hier ? "Un oubli se rattrape." : SOUS_TITRE}</p></div><a class="heros" href="#profil" data-heros aria-label="Mon profil"></a><button class="rond" data-faire="ajouter" aria-label="Ajouter une habitude">${I.plus}</button></header>
+  return `${retourSemence()}<header class="tete accueil-tete ${neuve ? "joie" : ""}"><span class="lointain decor-${decor()}" aria-hidden="true"></span><div><h1 tabindex="-1">${hier ? "Hier" : "Aujourd’hui"}</h1><p class="date">${dateLongue(jour)}${dues.length ? `, <span>${faites} sur ${dues.length}</span>` : ""}</p><p class="mot">${hier ? "Un oubli se rattrape." : SOUS_TITRE}</p></div><a class="heros" href="#profil" data-heros aria-label="Mon profil"></a><button class="rond" data-faire="ajouter" aria-label="Ajouter une habitude">${I.plus}</button></header>
 ${absent ? `<section class="carte-v2 pile retour" aria-labelledby="t-retour"><h2 id="t-retour">Toutes tes pierres sont toujours là</h2><p>On reprend ? Une seule version courte suffit.</p><details class="aide"><summary>Qu’est-ce qui a coincé ?</summary><div class="puces" role="group" aria-label="Ce qui a coincé">${OBSTACLES.map(([n], i) => `<button data-faire="obstacle" data-id="${i}">${n}</button>`).join("")}</div><p class="conseil" aria-live="polite" hidden></p></details><button class="lien" data-faire="vu">Reprendre</button></section>` : ""}
 ${dues.length ? `<ul class="habs">${dues.map(h => carte(h, jour)).join("")}</ul>` : actives.length ? `<p class="repos">Rien de prévu. Le repos compte aussi.</p>` : `<section class="carte-v2 pile debut-v2">${rangee({ n: 3 })}<h2>${d.habitudes.length ? "Aucune habitude en cours" : "Bienvenue dans Sept Fois"}</h2><p>Chaque fois que tu agis, une pierre se pose. Sept pierres forment un cycle, et rien ne se perd.</p><button class="bouton" data-faire="creer">Créer ma première habitude</button><a class="bouton second" href="#habitudes">Choisir parmi des idées</a></section>`}
 ${dues.length && faites === dues.length ? `<p class="fini">Tout est fait. Tu peux t’arrêter là.</p>` : ""}
@@ -169,7 +180,7 @@ let premiere = true;
 function afficher(sansBouger = false) {
   if (jourAffiche !== aujourdhui()) { jourAffiche = aujourdhui(); hier = false; }
   const l = lieu(), ouvert = sansBouger && !!page.querySelector("details.autres[open]");
-  page.innerHTML = typo(panne ? erreur() : PAGES[l][1]()); page.className = `v2 page-${l}`; document.body.classList.toggle("doux", doux()); neuve = null; placerHeros(); for (const c of page.querySelectorAll("canvas[data-tenue]")) peindre(c, +c.dataset.tenue, ...couleurs());
+  page.innerHTML = typo(panne ? erreur() : PAGES[l][1]()); page.className = `v2 page-${l}`; document.body.classList.toggle("doux", doux()); neuve = null; placerHeros(); for (const c of page.querySelectorAll("canvas[data-tenue]")) peindre(c, +c.dataset.tenue, ...couleurs(), true);
   if (ouvert) page.querySelector("details.autres")?.setAttribute("open", "");
   for (const a of onglets.children) a.getAttribute("href") === "#" + (SOUS[l] || l) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   if (l === "profil") nouveautes = false; onglets.querySelector('[href="#profil"]').classList.toggle("nouveau", nouveautes);
@@ -207,27 +218,34 @@ async function modifier(id, champ) {
 function retirer(ids, texte = "Retirée. Tes pierres restent comptées.") { const L = ids.map(i => S.retirer(d, i)).filter(Boolean); afficher(true); if (garder()) dire(texte, { nom: "Annuler", faire: () => { for (const f of L.reverse()) f(); garder(); afficher(true); } }); }
 
 // Un seul formulaire, court : le nécessaire d'abord, les questions qui aident ensuite, toutes facultatives.
-async function formulaire(h, champ) {
-  const v = h || { nom: "", courte: "", visuel: "", domaine: null, mode: "construire", raison: "", declencheur: "", alternative: "", objectif: "", rythme: { genre: "jours", jours: [0, 1, 2, 3, 4, 5, 6] } }, sem = v.rythme?.genre === "semaine", jours = sem ? [0, 1, 2, 3, 4, 5, 6] : v.rythme?.jours || [0, 1, 2, 3, 4, 5, 6];
+async function formulaire(h, champ, ici = null) {
+  const v = h || { nom: "", courte: "", visuel: "", domaine: ici, mode: "construire", raison: "", declencheur: "", alternative: "", objectif: "", rythme: { genre: "jours", jours: [0, 1, 2, 3, 4, 5, 6] } }, sem = v.rythme?.genre === "semaine", jours = sem ? [0, 1, 2, 3, 4, 5, 6] : v.rythme?.jours || [0, 1, 2, 3, 4, 5, 6];
   const mot = (nom, titre, max, si = "") => `<label class="case" ${si ? `data-si="${si}"` : ""}><span>${titre}</span><input name="${nom}" maxlength="${max}" autocomplete="off" value="${sur(v[nom] || "")}"></label>`;
   const p = ouvrir(`<form method="dialog" class="pile fiche"><h2>${h ? "Modifier l’habitude" : "Nouvelle habitude"}</h2>
 <fieldset class="choix modes"><legend class="lecteur">Ce que je veux</legend>${[["construire", "Construire", "une bonne habitude"], ["remplacer", "Remplacer", "ce que je veux réduire"]].map(([k, t, u]) => `<label><input type="radio" name="mode" value="${k}" ${v.mode === k ? "checked" : ""}><span><b>${t}</b><small>${u}</small></span></label>`).join("")}</fieldset>
-<label class="case"><span data-titre></span><input name="nom" maxlength="60" required autocomplete="off" value="${sur(v.nom)}"></label>${mot("alternative", "Ce que je ferai à la place", 120, "remplacer")}${mot("courte", "Version courte, pour les jours difficiles", 60)}
+<label class="case"><span data-titre></span><input name="nom" maxlength="60" required autocomplete="off" value="${sur(v.nom)}"></label>${mot("alternative", "Ce que je ferai à la place", 120, "remplacer")}${mot("courte", "Version courte, pour les jours difficiles (même pierre)", 60)}
+<fieldset class="rangement"><legend>Où la ranger ?</legend><div>${C.DOMAINES_RPG.map(x => `<label><input type="radio" name="domaine" value="${x.id}" ${x.id === v.domaine ? "checked" : ""}><span>${image(IMAGE_DOMAINE[x.id])}<b>${sur(nomCourt(x.id))}</b></span></label>`).join("")}</div><p class="petit avis-domaine" aria-live="polite"></p></fieldset>
 <fieldset class="choix"><legend>Rythme</legend><label><input type="radio" name="genre" value="jours" ${sem ? "" : "checked"}><span>Certains jours</span></label><label><input type="radio" name="genre" value="semaine" ${sem ? "checked" : ""}><span>Fois par semaine</span></label></fieldset>
 <fieldset class="choix jours" data-si="jours"><legend class="lecteur">Jours</legend>${LETTRES.map((t, i) => `<label><input type="checkbox" name="jour" value="${i}" ${jours.includes(i) ? "checked" : ""}><span aria-hidden="true">${t}</span><span class="lecteur">${JOURS[i]}</span></label>`).join("")}</fieldset>
 <fieldset class="choix jours" data-si="semaine"><legend class="lecteur">Nombre de fois par semaine</legend>${[1, 2, 3, 4, 5, 6].map(n => `<label><input type="radio" name="fois" value="${n}" ${(sem ? v.rythme.fois : 2) === n ? "checked" : ""}><span>${n}</span></label>`).join("")}</fieldset>
-<label class="case"><span>Domaine</span>${choixDomaine("domaine", v.domaine, "À classer plus tard")}</label>
 <details class="choisir"><summary>${image(visuel(v))}<span>Changer le visuel</span></summary>${grille(v.visuel)}</details>
 <details class="aide" ${["raison", "declencheur", "objectif"].some(k => v[k]) ? "open" : ""}><summary>M’aider à tenir (facultatif)</summary><div class="pile">${mot("declencheur", "Quand, où, ou après quoi ?", 200)}${mot("raison", "Pourquoi c’est important pour moi ?", 300)}${mot("objectif", "À quoi verrai-je que c’est réussi ?", 120, "remplacer")}</div></details>
 <button class="bouton" value="oui">Enregistrer</button><button class="bouton second" value="non" formnovalidate>Annuler</button></form>`);
   const f = boite.querySelector("form"), e = f.elements; let choisi = !!v.domaine;
+  // On propose, on signale un choix surprenant, on n'interdit jamais : la même habitude peut avoir un autre sens pour quelqu'un.
+  const avis = propose => {
+    const p = f.querySelector(".avis-domaine"), x = e.domaine.value, cle = [x, propose, choisi, e.nom.value].join("|"); if (p.dataset.cle === cle) return; p.dataset.cle = cle; // ne pas refaire le bouton sous le doigt
+    p.textContent = !x ? "Choisis maintenant, ou plus tard." : !choisi ? "Proposé d’après le nom. Tu peux changer." : "";
+    if (choisi && x && propose && propose !== x) { p.textContent = typo(`D’habitude, « ${e.nom.value.trim()} » va plutôt dans ${nomCourt(propose)}. À toi de voir.`); const b = Object.assign(document.createElement("button"), { type: "button", className: "lien", textContent: `Ranger dans ${nomCourt(propose)}` }); b.onclick = () => { e.domaine.value = propose; ajuster(); e.nom.focus({ preventScroll: true }); }; p.append(" ", b); }
+  };
   const ajuster = () => {
     const m = e.mode.value, x = EXEMPLES[m]; for (const b of f.querySelectorAll("[data-si]")) b.hidden = ![m, e.genre.value].includes(b.dataset.si);
     f.querySelector("[data-titre]").textContent = m === "remplacer" ? "Ce que je veux réduire ou arrêter" : "Ce que je veux faire"; for (const k of ["nom", "courte", "declencheur", "raison", "objectif", "alternative"]) e[k].placeholder = x[k] ? `Ex. : ${x[k]}` : "";
-    const q = lireListe(e.nom.value).quetes[0]; if (!choisi) e.domaine.value = (q && domainePropose(q)) || "";
+    const q = lireListe(e.nom.value).quetes[0], propose = (q && domainePropose(q)) || ""; if (!choisi) for (const r of e.domaine) r.checked = r.value === propose;
+    avis(propose);
     f.querySelector("summary .visuel").src = `images/visuels/${visuel({ nom: e.nom.value, visuel: e.visuel.value })}.webp`;
   };
-  f.addEventListener("input", ajuster); f.addEventListener("change", x => { if (x.target.name === "domaine") choisi = true; if (x.target.name === "visuel") f.querySelector(".choisir").open = false; ajuster(); }); ajuster();
+  f.addEventListener("input", x => { if (x.target.name === "domaine") choisi = true; ajuster(); }); f.addEventListener("change", x => { if (x.target.name === "domaine") choisi = true; if (x.target.name === "visuel") f.querySelector(".choisir").open = false; ajuster(); }); ajuster();
   if (champ) { const c = e[champ]; const t = c.closest("details"); if (t) t.open = true; c.focus(); }
   if (await p !== "oui" || !e.nom.value.trim()) return null; const val = k => e[k].value, m = val("mode");
   return { nom: val("nom"), courte: val("courte"), domaine: val("domaine") || null, visuel: val("visuel"), mode: m, raison: val("raison"), declencheur: val("declencheur"), alternative: m === "remplacer" ? val("alternative") : "", objectif: m === "remplacer" ? val("objectif") : "", rythme: val("genre") === "semaine" ? { genre: "semaine", fois: +val("fois") } : { genre: "jours", jours: [...e.jour].filter(c => c.checked).map(c => +c.value) } };
@@ -293,7 +311,7 @@ const faire = {
     S.annuler(d, id, j); afficher(true); garder(); page.querySelector(`.valider[data-id="${id}"]`)?.focus({ preventScroll: true });
   },
   son() { d.reglages.sons = !d.reglages.sons; afficher(true); garder(); if (d.reglages.sons) sonner(false, 0); page.querySelector(".son")?.focus({ preventScroll: true }); },
-  courte: id => poser(id, "courte"), fiche, classer, domaine, reglages, joie,
+  courte: id => poser(id, "courte"), fiche, classer, domaine, reglages, joie, distinction,
   tenue(n) { d.perso.tenue = +n; choisir("tenue", n); }, decor(x) { d.perso.decor = x; choisir("decor", x); },
   vivre(id) { d.recompenses.find(r => r.id === id).etat = "vecue"; afficher(true); garder() && dire("Profite, c’est pour ça qu’elle est là."); },
   oterJoie(id) { const i = d.recompenses.findIndex(r => r.id === id), [r] = d.recompenses.splice(i, 1); afficher(true); garder() && dire("Retirée.", { nom: "Annuler", faire: () => { d.recompenses.splice(i, 0, r); garder(); afficher(true); } }); },
@@ -301,7 +319,7 @@ const faire = {
   hier() { hier = !hier; afficher(); }, vu() { d.retourVu = aujourdhui(); garder(); afficher(true); },
   obstacle(i, b) { for (const x of b.parentElement.children) x.removeAttribute("aria-pressed"); b.setAttribute("aria-pressed", "true"); const p = page.querySelector(".retour .conseil"); p.hidden = false; p.textContent = typo(OBSTACLES[i][1]); const h = de("active"); if (h.length === 1) { const l = Object.assign(document.createElement("button"), { className: "lien", textContent: "Adapter mon habitude" }); l.onclick = () => modifier(h[0].id, OBSTACLES[i][2]); p.append(" ", l); } },
   async ajouter() { const r = await ouvrir(`<form method="dialog" class="pile"><h2>Ajouter</h2><button class="bouton" value="creer">Créer une habitude</button><button class="bouton second" value="plusieurs">Coller une liste ou un groupe</button><button class="bouton second" value="idees">Choisir parmi des idées</button><button class="lien" value="non">Annuler</button></form>`); if (r === "idees") { if (lieu() !== "habitudes") location.hash = "habitudes"; setTimeout(() => document.getElementById("t-idees")?.scrollIntoView({ block: "start" }), 60); } else return faire[r]?.(); },
-  async creer() { const r = await formulaire(); if (r && S.ecrireHabitude(d, r)) { afficher(true); garder() && dire("Habitude ajoutée."); } },
+  async creer(ici) { const r = await formulaire(null, "", C.domaineConnu(ici) ? ici : null); if (r && S.ecrireHabitude(d, r)) { afficher(true); garder() && dire(r.domaine ? `Ajoutée dans ${nomCourt(r.domaine)}.` : "Habitude ajoutée."); } },
   async plusieurs() { const L = await plusieurs(); if (L.length) { afficher(true); garder() && dire(`${s(L.length, "habitude ajoutée")}.`, { nom: "Annuler", faire: () => { for (const h of L) S.retirer(d, h.id); garder(); afficher(true); } }); } },
   reessayer() { charger(); afficher(); },
   secours() { let t = {}; for (const k of [S.V1, S.V2]) t[k] = stock.getItem(k); const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([JSON.stringify(t)], { type: "application/json" })), download: "sept-fois-secours.json" }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
@@ -309,7 +327,7 @@ const faire = {
 function choisir(quoi, id) { afficher(true); garder(); page.querySelector(`[data-faire="${quoi}"][data-id="${id}"]`)?.focus({ preventScroll: true }); }
 page.addEventListener("click", e => { const b = e.target.closest("[data-faire]"); if (b) faire[b.dataset.faire](b.dataset.id, b); });
 page.addEventListener("change", e => {
-  if (["teint", "cheveux"].includes(e.target.name)) { d.perso[e.target.name] = e.target.value; placerHeros(); for (const c of page.querySelectorAll("canvas[data-tenue]")) peindre(c, +c.dataset.tenue, ...couleurs()); return void garder(); }
+  if (["teint", "cheveux"].includes(e.target.name)) { d.perso[e.target.name] = e.target.value; placerHeros(); for (const c of page.querySelectorAll("canvas[data-tenue]")) peindre(c, +c.dataset.tenue, ...couleurs(), true); return void garder(); }
   if (e.target.name !== "idee") return; const { value, checked } = e.target, q = IDEES[value], ici = () => page.querySelector(`[name="idee"][value="${value}"]`), haut = ici().parentElement.getBoundingClientRect().top;
   if (checked) { const vieille = d.habitudes.find(h => h.statut === "archivee" && simple(h.nom) === simple(q.nom)); if (vieille) S.changerStatut(d, vieille.id, "active"); const n = vieille || S.ecrireHabitude(d, depuis(q)); afficher(true); garder() && dire(vieille ? "De retour, avec ses pierres." : "Habitude ajoutée.", { nom: "Annuler", faire: () => { S.retirer(d, n.id); garder(); afficher(true); } }); }
   else retirer(d.habitudes.filter(h => h.statut !== "archivee" && simple(h.nom) === simple(q.nom)).map(h => h.id));

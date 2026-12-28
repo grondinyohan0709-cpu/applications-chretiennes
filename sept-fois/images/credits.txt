@@ -1,0 +1,7 @@
+Décors de Sept Fois : photos d'Unsplash (licence Unsplash, usage libre), repeintes par outils/decors.py.
+decor-matin   https://unsplash.com/photos/sunlight-bursts-through-a-tree-over-a-road-at-sunset-aBnuw5T-3Oo
+decor-ciel    https://unsplash.com/photos/a-winding-dirt-path-through-a-grassy-hillside-at-sunset-_jAwQqNoWRE
+decor-olivier https://unsplash.com/photos/etcHtCsL3Os (Neal Markham)
+decor-soir    https://unsplash.com/photos/LHIrXT54W8U (Lorenzo Berti)
+decor-nuit    https://unsplash.com/photos/a-landscape-with-mountains-and-stars-in-the-sky-cxu5WUkTVZg
+Médailles : modélisées par outils/medailles.py. Personnage sans socle : outils/debout.py.

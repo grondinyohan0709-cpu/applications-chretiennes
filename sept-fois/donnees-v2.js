@@ -1,11 +1,17 @@
 // Contenus propres à la version 2 : domaines proposés, exemples du formulaire, obstacles, consigne pour une IA.
 import { VERS_DOMAINE } from "./migration.js";
-import { visuel } from "./visuels.js";
+import { visuel, simple } from "./visuels.js";
 
 export const SOUS_TITRE = "Chaque effort compte.";
-// Domaine proposé pour une nouvelle habitude, d'après son visuel puis son ancien domaine. La personne peut toujours le changer.
+// Domaine proposé pour une nouvelle habitude : d'abord quelques mots clairs du nom, puis le visuel, puis l'ancien domaine. La personne peut toujours le changer.
+const PAR_MOT = [
+  ["spirituel", /\b(prier|priere|prieres|bible|dieu|jesus|christ|seigneur|louange|louanges|culte|evangile|psaume|psaumes|careme|foi|cantique|cantiques)\b/],
+  ["relations", /\b(enfants?|femme|mari|epouse|epoux|fils|fille|filles|parents|grands parents|freres?|soeurs?|voisins?|couple)\b/],
+  ["physique", /\b(fumer|cigarettes?|alcool|zumba|danser|danse|nager|natation|escalade|foot|football|tennis|basket|judo|surf|randonnee|gainage|squats?|pompes)\b/],
+  ["mental", /\b(reseaux|ecrans?|instagram|tiktok|scroller|gratitude|journal)\b/]
+];
 const PAR_VISUEL = { "livre-ouvert": "mental", crayon: "mental", "globe-terrestre": "mental", "note-musique": "mental", "de-a-jouer": "mental", respiration: "mental", telephone: "quotidien", lune: "quotidien", lit: "quotidien", reveil: "quotidien", "tasse-fumante": "quotidien", soleil: "quotidien", olivier: "quotidien" };
-export const domainePropose = q => (q.domaine === "dieu" ? "spirituel" : PAR_VISUEL[visuel(q)] || VERS_DOMAINE[q.domaine] || null);
+export const domainePropose = q => (q.domaine === "dieu" ? "spirituel" : PAR_MOT.find(([, m]) => m.test(simple(q.nom)))?.[0] || PAR_VISUEL[visuel(q)] || VERS_DOMAINE[q.domaine] || null);
 
 export const EXEMPLES = {
   construire: { nom: "Marcher 20 minutes", courte: "Marcher 5 minutes", declencheur: "Après le repas de midi", raison: "Retrouver de l’énergie", objectif: "" },
