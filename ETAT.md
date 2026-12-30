@@ -27,7 +27,8 @@ Mis à jour le 30/12/2026.
   dans Progression, une courbe par habitude. Les réponses déjà notées en ligne sont reprises.
 - **Prochaine étape** : l'essayer sur un vrai iPhone.
 - **Prêt, pas en ligne** (branche `sept-fois-2`) : « Ce qui se répète », dans la fiche de chaque habitude,
-  croise l'énergie ou l'humeur du jour avec la difficulté. Aucune phrase avant dix jours comparés.
+  croise l'énergie ou l'humeur du jour (axe vertical) avec la difficulté (axe horizontal). Aucune phrase
+  avant dix jours comparés.
 - **Décisions connues** : rien ne baisse à cause d'un jour manqué ; pas de série à tenir ;
   la vie spirituelle n'a pas de niveau ; les fichiers de la version 1 restent le temps que
   chaque téléphone se mette à jour.
