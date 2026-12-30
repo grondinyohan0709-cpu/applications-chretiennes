@@ -87,13 +87,14 @@ export function memoriser(d, id, jour, phrase) {
   return () => { d.memoires = avant; };
 }
 
-// Un seul ressenti par habitude et par jour. Sans aucune réponse, il se retire. Rend de quoi annuler.
+// Un seul ressenti par habitude et par jour, une seule note par journée. Sans aucune réponse, elle se retire. Rend de quoi annuler.
+const trois = n => (Number.isInteger(n) && n >= 1 && n <= 3 ? n : null);
+function noter(d, liste, vieille, y, neuve) { const avant = structuredClone(d[liste]); if (!Object.values(y).some(Boolean)) d[liste] = d[liste].filter(z => z !== vieille); else if (vieille) Object.assign(vieille, y); else d[liste].push({ ...neuve, ...y }); return () => { d[liste] = avant; }; }
 export function ressentir(d, id, jour, x) {
-  const avant = structuredClone(d.ressentis), h = trouver(d, id), r = d.ressentis.find(y => y.habitude === id && y.jour === jour); if (!joursValides(jour) || !(h || r)) return null;
-  const n = k => (Number.isInteger(x[k]) && x[k] >= 1 && x[k] <= 3 ? x[k] : null), y = { effort: n("effort"), energie: n("energie"), humeur: n("humeur"), texte: texte(x.texte, 500) };
-  if (!Object.values(y).some(Boolean)) d.ressentis = d.ressentis.filter(z => z !== r); else if (r) Object.assign(r, y); else d.ressentis.push({ id: nouvelId(), habitude: id, jour, nom: h.nom, ...y });
-  return () => { d.ressentis = avant; };
+  const h = trouver(d, id), r = d.ressentis.find(y => y.habitude === id && y.jour === jour); if (!joursValides(jour) || !(h || r)) return null;
+  return noter(d, "ressentis", r, { effort: trois(x.effort), texte: texte(x.texte, 500) }, { id: nouvelId(), habitude: id, jour, nom: h?.nom });
 }
+export function noterJournee(d, jour, x) { return joursValides(jour) ? noter(d, "journees", d.journees.find(y => y.jour === jour), { energie: trois(x.energie), humeur: trois(x.humeur), texte: texte(x.texte, 500) }, { jour }) : null; }
 
 /* Copie de sécurité. Un nom d'application différent : la version 1 refuse ce fichier au lieu de se vider en le lisant. */
 export const exporter = d => JSON.stringify({ application: "sept-fois-2", ...d }, null, 2);
