@@ -87,6 +87,14 @@ export function memoriser(d, id, jour, phrase) {
   return () => { d.memoires = avant; };
 }
 
+// Un seul ressenti par habitude et par jour. Sans aucune réponse, il se retire. Rend de quoi annuler.
+export function ressentir(d, id, jour, x) {
+  const avant = structuredClone(d.ressentis), h = trouver(d, id), r = d.ressentis.find(y => y.habitude === id && y.jour === jour); if (!joursValides(jour) || !(h || r)) return null;
+  const n = k => (Number.isInteger(x[k]) && x[k] >= 1 && x[k] <= 3 ? x[k] : null), y = { effort: n("effort"), energie: n("energie"), humeur: n("humeur"), texte: texte(x.texte, 500) };
+  if (!Object.values(y).some(Boolean)) d.ressentis = d.ressentis.filter(z => z !== r); else if (r) Object.assign(r, y); else d.ressentis.push({ id: nouvelId(), habitude: id, jour, nom: h.nom, ...y });
+  return () => { d.ressentis = avant; };
+}
+
 /* Copie de sécurité. Un nom d'application différent : la version 1 refuse ce fichier au lieu de se vider en le lisant. */
 export const exporter = d => JSON.stringify({ application: "sept-fois-2", ...d }, null, 2);
 export function preparerImport(contenu) { // lit et montre, sans rien remplacer

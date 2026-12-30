@@ -21,7 +21,7 @@ const aujourdhui = () => R.cleJour(new Date()), jourVu = () => (hier ? R.decaler
 const premier = t => t.replace(/\b1 /, "1er "), dateLongue = j => premier(R.dateDe(j).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }));
 const JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"], LETTRES = ["L", "M", "M", "J", "V", "S", "D"];
 const dessin = (x, c = "") => `<svg class="icone ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${x}"/></svg>`;
-const I = { retour: dessin("M15 5l-7 7 7 7"), suite: dessin("M9 5l7 7-7 7"), fait: dessin("M5 12.5l4.5 4.5L19 7.5"), plus: dessin("M12 5v14M5 12h14"), son: dessin("M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"), reglages: dessin("M12 15.4a3.4 3.4 0 1 0 0-6.8 3.4 3.4 0 0 0 0 6.8zM10.3 2.8h3.4l.5 2.7 1.8 1 2.6-.9 1.7 2.9-2.1 1.8v2.1l2.1 1.8-1.7 2.9-2.6-.9-1.8 1-.5 2.7h-3.4l-.5-2.7-1.8-1-2.6.9-1.7-2.9 2.1-1.8v-2.1L3.7 8.5l1.7-2.9 2.6.9 1.8-1z", "roue"), muet: dessin("M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5") };
+const I = { plume: dessin("M5 19l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L9 18l-4 1zM14.5 6.5l3 3"), retour: dessin("M15 5l-7 7 7 7"), suite: dessin("M9 5l7 7-7 7"), fait: dessin("M5 12.5l4.5 4.5L19 7.5"), plus: dessin("M12 5v14M5 12h14"), son: dessin("M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"), reglages: dessin("M12 15.4a3.4 3.4 0 1 0 0-6.8 3.4 3.4 0 0 0 0 6.8zM10.3 2.8h3.4l.5 2.7 1.8 1 2.6-.9 1.7 2.9-2.1 1.8v2.1l2.1 1.8-1.7 2.9-2.6-.9-1.8 1-.5 2.7h-3.4l-.5-2.7-1.8-1-2.6.9-1.7-2.9 2.1-1.8v-2.1L3.7 8.5l1.7-2.9 2.6.9 1.8-1z", "roue"), muet: dessin("M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5") };
 const IMPACT = .36; // secondes entre le geste et le moment où la pierre touche le sol, comme dans style-v2.css
 const image = id => `<img class="visuel" src="images/medaillons/${id}.webp" alt="" width="210" height="210" decoding="async">`, medaillon = h => `<span class="medaillon">${image(visuel(h))}</span>`;
 const parole = v => `<figure class="parole"><blockquote>« ${v.texte} »</blockquote><figcaption>${v.ref}</figcaption></figure>`;
@@ -181,7 +181,7 @@ ${devise(!x.cycles ? "Quand tu voudras" : id === "spirituel" ? s(x.cycles, "cycl
 ${L.length ? `<div class="arbre" role="region" aria-label="Mes branches" ${L.length > 2 ? 'tabindex="0"' : ""}><div><span class="racine" aria-hidden="true">${rondDomaine(id)}</span><ul>${L.map(colonne).join("")}</ul></div></div><p class="petit sens">Chaque palier compte des cycles.${L.length > 3 ? ` Fais glisser pour voir tes ${L.length} branches.` : ""}${id === "spirituel" ? " Ils comptent tes gestes, jamais ta foi." : ""}</p>`
     : `<section class="carte-v2 pile vierge"><h2>Pas encore de branche ici</h2><p>Rien ne t’oblige à remplir tous les domaines.</p><button class="bouton second" data-faire="creer" data-id="${id}">Ajouter une habitude ici</button></section>`}
 <nav class="deux" aria-label="Aller plus loin"><a href="#recompenses">${dessin("M7 4h10v16l-5-4-5 4z")}Mes distinctions</a><a href="#bilan">${dessin("M5 6h14v14H5zM5 10.5h14M9 3.5v4M15 3.5v4")}Bilan annuel</a></nav>
-${calendrier()}${memoires()}
+${calendrier()}${ressentis()}${memoires()}
 <section class="groupe pile"><h2>Mes acquis</h2>${acquis.length ? `<p class="petit">Ce que tu fais maintenant sans y penser.</p><ul class="liste-v2">${acquis.map(h => `<li><button data-faire="fiche" data-id="${h.id}">${medaillon(h)}<span><b>${sur(h.nom)}</b><small>${s(C.cyclesDe(d.faits, h.id).cycles.length, "cycle")}</small></span>${I.suite}</button></li>`).join("")}</ul>` : `<p>Quand une habitude devient naturelle, dis-le dans sa fiche. Elle viendra se ranger ici.</p>`}<a class="lien" href="#habitudes">Toutes mes habitudes et mes archives</a></section>`;
 }
 // 28 jours, sept par ligne. Un jour sans pierre reste neutre : il n'est ni barré, ni rouge, ni compté.
@@ -197,10 +197,34 @@ ${compte.size ? `<details class="aide"><summary>Par habitude sur ces 28 jours</s
 // Le détail d'un jour : un cycle terminé rayonne dans son anneau, une pierre posée reste sobre.
 async function jour(j) {
   const clos = cyclesClos(j), F = Object.entries(d.faits[j] || {}).sort(([a], [b]) => clos.has(b) - clos.has(a));
-  const ligne = ([i, f]) => { const h = S.trouver(d, i) || f, c = clos.has(i), m = c && memoireDe(i, j); return `<li class="${c ? "clos" : ""}">${medaillon(h)}<span><b>${sur(h.nom)}</b><small>${c ? `<em>${ordinal(rangDe(i, j))} cycle terminé</em>` : `<i class="une-pierre"></i>Une pierre${f.type === "courte" ? ", version courte" : ""}`}</small>${c ? `<button type="button" class="lien" data-souvenir="${i}">${m ? "Relire mon souvenir" : "Écrire un souvenir"}</button>` : ""}</span></li>`; };
+  const ligne = ([i, f]) => { const h = S.trouver(d, i) || f, c = clos.has(i), m = c && memoireDe(i, j); return `<li class="${c ? "clos" : ""}">${medaillon(h)}<span><b>${sur(h.nom)}</b><small>${c ? `<em>${ordinal(rangDe(i, j))} cycle terminé</em>` : `<i class="une-pierre"></i>Une pierre${f.type === "courte" ? ", version courte" : ""}`}</small>${c ? `<button type="button" class="lien" data-souvenir="${i}">${m ? "Relire mon souvenir" : "Écrire un souvenir"}</button>` : ""}${ressentiDe(i, j) ? `<button type="button" class="lien note" data-ressenti="${i}">${enMots(ressentiDe(i, j))}</button>` : ""}</span></li>`; };
   const p = ouvrir(`<form method="dialog" class="pile"><h2 class="maj">${dateLongue(j)}</h2>${F.length ? `<ul class="du-jour">${F.map(ligne).join("")}</ul>` : `<p>Pas de pierre ce jour-là. Rien n’est perdu pour autant.</p>`}<button class="bouton second" value="non">Fermer</button></form>`);
   for (const b of boite.querySelectorAll("[data-souvenir]")) b.onclick = () => boite.close("m:" + b.dataset.souvenir);
-  const r = await p; if (r.startsWith("m:")) souvenir(r.slice(2), j);
+  for (const b of boite.querySelectorAll("[data-ressenti]")) b.onclick = () => boite.close("r:" + b.dataset.ressenti);
+  const r = await p; if (r.startsWith("m:")) souvenir(r.slice(2), j); if (r.startsWith("r:")) ressentir(r.slice(2), j);
+}
+
+/* ---------- Comment c'était ? ---------- */
+
+// Trois questions à toucher et une phrase, toutes facultatives. On décrit un moment, on ne le note pas : aucune pierre, aucun total, aucune couleur d'alerte.
+const RESSENTI = [["effort", "Ce geste", ["Difficile", "Normal", "Facile"]], ["energie", "Mon énergie", ["À plat", "Moyenne", "En forme"]], ["humeur", "Mon humeur", ["Pas top", "Ça va", "Joyeuse"]]];
+const COMPLET = { effort: ["geste difficile", "geste normal", "geste facile"], energie: ["à plat", "énergie moyenne", "en forme"], humeur: ["humeur pas top", "humeur correcte", "humeur joyeuse"] };
+const ressentiDe = (id, j) => d.ressentis.find(r => r.habitude === id && r.jour === j);
+const enMots = r => { if (!r) return ""; const t = RESSENTI.filter(([k]) => r[k]).map(([k]) => COMPLET[k][r[k] - 1]).join(", "); return sur([t && t[0].toUpperCase() + t.slice(1), r.texte && `« ${r.texte} »`].filter(Boolean).join(". ")); };
+async function ressentir(id, j) {
+  const v = ressentiDe(id, j), nom = S.trouver(d, id)?.nom || v?.nom; if (!nom) return;
+  const r = await ouvrir(`<form method="dialog" class="pile fiche moment"><h2>Comment c’était ?</h2><p>${sur(nom)}, ${j === aujourdhui() ? "aujourd’hui" : dateLongue(j).toLocaleLowerCase("fr")}</p>${RESSENTI.map(([k, t, L]) => `<fieldset class="choix modes"><legend>${t}</legend>${L.map((x, i) => `<label><input type="radio" name="${k}" value="${i + 1}" ${v?.[k] === i + 1 ? "checked" : ""}><span>${x}</span></label>`).join("")}</fieldset>`).join("")}<label class="case"><span>Un mot à garder</span><textarea name="texte" rows="2" maxlength="500" placeholder="Ce qui m’a aidé, ce que j’ai vécu…">${sur(v?.texte || "")}</textarea></label><p class="petit">Réponds à ce que tu veux. Il n’y a pas de mauvaise réponse.</p><button class="bouton" value="oui">Garder</button><button class="bouton second" value="non">Annuler</button>${v ? `<button class="lien" value="oter">Effacer cette note</button>` : ""}</form>`), e = boite.querySelector("form").elements;
+  if (r !== "oui" && r !== "oter") return; const x = r === "oter" ? {} : { ...Object.fromEntries(RESSENTI.map(([k]) => [k, +e[k].value])), texte: e.texte.value }, defaire = S.ressentir(d, id, j, x); if (!defaire) return;
+  const y = scrollY; afficher(true); scrollTo(0, y); page.querySelector(`[data-faire="ressentir"][data-id="${id}"]`)?.focus({ preventScroll: true }); if (!garder()) return;
+  if (ressentiDe(id, j)) dire(lieu() === "accueil" ? "C’est noté. À retrouver dans Progression." : "C’est noté."); else if (v) dire("Note effacée.", { nom: "Annuler", faire: () => { defaire(); garder(); afficher(true); } });
+}
+// La même période que le calendrier, un point par jour noté. Trois lignes alignées : on compare d'un coup d'œil, sans rien conclure à la place de la personne.
+function ressentis() {
+  const fin = R.decaler(aujourdhui(), -28 * suivi.recul), debut = R.decaler(fin, -27), jours = Array.from({ length: 28 }, (_, i) => R.decaler(debut, i)), L = d.ressentis.filter(r => r.jour >= debut && r.jour <= fin).sort((a, b) => (a.jour < b.jour ? 1 : -1));
+  const ligne = ([k, , mots], n) => { const P = jours.map((j, i) => { const V = L.filter(r => r.jour === j && r[k]).map(r => r[k]); return V.length ? [i, V.reduce((a, b) => a + b) / V.length] : null; }).filter(Boolean), t = ["Le geste", "Énergie", "Humeur"][n];
+    return `<div class="courbe"><b>${t}</b><div class="axe" aria-hidden="true"><small>${mots[2]}</small><small>${mots[0]}</small></div><div class="points" role="img" aria-label="${t}, ${P.length ? `${s(P.length, "jour noté", "jours notés")} : ${mots.map((m, i) => [m, P.filter(p => Math.round(p[1]) === i + 1).length]).filter(x => x[1]).map(([m, c]) => `${m.toLocaleLowerCase("fr")} ${c} fois`).join(", ")}` : "rien de noté"}">${P.length > 1 ? `<svg viewBox="0 0 28 2" preserveAspectRatio="none"><path d="M${P.map(([i, v]) => `${i + .5} ${(3 - v).toFixed(2)}`).join("L")}"/></svg>` : ""}${P.map(([i, v]) => `<i style="left:${((i + .5) / .28).toFixed(2)}%;bottom:${((v - 1) * 50).toFixed(0)}%"></i>`).join("")}</div></div>`; };
+  const carte = r => `<li><button data-faire="ressentir" data-id="${r.habitude}" data-jour="${r.jour}">${r.texte ? `<q>${sur(r.texte)}</q>` : ""}<small>${enMots({ ...r, texte: "" })}</small><small>${sur(S.trouver(d, r.habitude)?.nom || r.nom)}, ${dateCourte(r.jour)}</small></button></li>`;
+  return `<section class="groupe pile"><h2>Comment c’était</h2>${L.length ? `<div class="carte-v2 courbes">${[RESSENTI[2], RESSENTI[1], RESSENTI[0]].map((x, i) => ligne(x, 2 - i)).join("")}<div class="dates" aria-hidden="true"><small>${dateCourte(debut)}</small><small>${suivi.recul ? dateCourte(fin) : "Aujourd’hui"}</small></div></div><details class="aide"><summary>Relire mes notes (${L.length})</summary><ul class="memoires">${L.map(carte).join("")}</ul></details>` : `<p>${d.ressentis.length ? "Rien de noté sur cette période." : "Quand tu coches une habitude, touche « Comment c’était ? ». Ton humeur, ton énergie et la facilité du geste se dessineront ici, jour après jour."}</p>`}</section>`;
 }
 
 /* ---------- Pierres de mémoire ---------- */
@@ -253,42 +277,24 @@ async function joie(id) {
 
 // Un schéma à contempler, pas un tableau de notes : aucun nombre, et le centre éclaire toujours autant, quoi qu'on ait coché.
 const ORDRE_SOURCE = C.DOMAINES_RPG.map(x => x.id);
-const schema = mini => `<div class="schema ${mini ? "mini" : ""}"><svg viewBox="0 0 360 420" aria-hidden="true"><defs><linearGradient id="bras${mini ? "-m" : ""}" x1="0" x2="1"><stop offset="0" stop-color="#7E540E"/><stop offset=".38" stop-color="#B98425"/><stop offset=".5" stop-color="#F2CC74"/><stop offset=".62" stop-color="#B98425"/><stop offset="1" stop-color="#7E540E"/></linearGradient></defs>${ORDRE_SOURCE.map((_, i) => `<g transform="translate(180 210) rotate(${i * 60})"><path class="bras" fill="url(#bras${mini ? "-m" : ""})" d="M-17-58C-7-68-4-74-4-81C-4-88-7-93-16-103L16-103C7-93 4-88 4-81C4-74 7-68 17-58Z"/><ellipse class="lueur-bras" style="--i:${i}" cx="0" cy="-60" rx="5" ry="11"/></g>`).join("")}</svg><span class="centre-source"><svg viewBox="0 0 48 60" aria-hidden="true"><path d="M20.5 3h7v14h13v7h-13v32h-7V24h-13v-7h13z"/></svg>${mini ? "" : "<b>Jésus</b><em>La Source</em>"}</span>${ORDRE_SOURCE.map((id, i) => (mini ? `<span class="astre a${i}" style="--i:${i}">${rondDomaine(id)}</span>` : `<button class="astre a${i}" style="--i:${i}" data-faire="pratiquer" data-id="${id === "spirituel" ? "" : id}" aria-label="${sur(nomDomaine(id))} : mettre en pratique">${rondDomaine(id)}<b>${sur(id === "spirituel" ? d.domaines[id] || "Vie spirituelle" : nomCourt(id))}</b></button>`)).join("")}</div>`;
+const schema = mini => `<div class="schema ${mini ? "mini" : ""}"><svg viewBox="0 0 360 420" aria-hidden="true"><defs><linearGradient id="bras${mini ? "-m" : ""}" x1="0" x2="1"><stop offset="0" stop-color="#7E540E"/><stop offset=".38" stop-color="#B98425"/><stop offset=".5" stop-color="#F2CC74"/><stop offset=".62" stop-color="#B98425"/><stop offset="1" stop-color="#7E540E"/></linearGradient></defs>${ORDRE_SOURCE.map((_, i) => `<g transform="translate(180 210) rotate(${i * 60})"><path class="bras" fill="url(#bras${mini ? "-m" : ""})" d="M-17-58C-7-68-4-74-4-81C-4-88-7-93-16-103L16-103C7-93 4-88 4-81C4-74 7-68 17-58Z"/><ellipse class="lueur-bras" style="--i:${i}" cx="0" cy="-60" rx="5" ry="11"/></g>`).join("")}</svg><span class="centre-source"><svg viewBox="0 0 48 60" aria-hidden="true"><path d="M20.5 3h7v14h13v7h-13v32h-7V24h-13v-7h13z"/></svg>${mini ? "" : "<b>Jésus</b><em>La Source</em>"}</span>${ORDRE_SOURCE.map((id, i) => (mini ? `<span class="astre a${i}" style="--i:${i}">${rondDomaine(id)}</span>` : `<span class="astre a${i}" style="--i:${i}">${rondDomaine(id)}<b>${sur(id === "spirituel" ? d.domaines[id] || "Vie spirituelle" : nomCourt(id))}</b></span>`)).join("")}</div>`;
 const nomGeste = r => S.trouver(d, r.action)?.nom || r.action;
 function source() {
   const L = [...d.reflexions].reverse(), ligne = r => `<li><button data-faire="reflexion" data-id="${r.id}">${r.texte ? `<q>${sur(r.texte)}</q>` : ""}${r.action ? `<b>${sur(nomGeste(r))}</b>` : ""}<small>${[r.domaine ? sur(nomCourt(r.domaine)) : "", r.jour ? `${dateCourte(r.jour)} ${r.jour.slice(0, 4)}` : ""].filter(Boolean).join(", ")}</small></button></li>`;
   return `${versProfil()}<header class="tete"><h1 tabindex="-1">La Source</h1></header>${devise("Demeurer en Christ")}${schema()}
 <section class="carte-v2 parole-source">${devise("Jean 15.5")}<p>Sans moi vous ne pouvez rien faire.</p><details class="aide"><summary>Lire en entier</summary>${parole(PAROLES.source)}${parole(PAROLES.vivre)}</details></section>
-<button class="bouton pratiquer" data-faire="pratiquer">Mettre en pratique</button>
 <p class="petit sens">Cette lumière ne dépend pas de tes pierres. Un jour sans rien cocher, elle brille autant : Dieu ne t’aime ni plus ni moins.</p>
 ${L.length ? `<section class="groupe pile"><h2>Ce que j’ai voulu vivre</h2><ul class="memoires vecu">${L.slice(0, 3).map(ligne).join("")}</ul>${L.length > 3 ? `<details class="aide"><summary>Voir tout (${L.length})</summary><ul class="memoires vecu">${L.slice(3).map(ligne).join("")}</ul></details>` : ""}</section>` : ""}`;
 }
-// De la parole au geste. On note une intention : elle ne donne aucune pierre, seul le geste accompli et coché en pose une.
-async function pratiquer(ici, faitId = null) {
-  const p = ouvrir(`<form method="dialog" class="pile fiche pratique"><h2>Mettre en pratique</h2><label class="case"><span>Comment puis-je vivre cela aujourd’hui ?</span><textarea name="texte" rows="3" maxlength="1000" placeholder="Ex. : écouter sans couper la parole"></textarea></label>
-<fieldset class="rangement"><legend>Dans quel domaine ? (facultatif)</legend><div>${ORDRE_SOURCE.filter(x => x !== "spirituel").map(x => `<label><input type="radio" name="domaine" value="${x}" ${x === ici ? "checked" : ""}><span>${image(IMAGE_DOMAINE[x])}<b>${sur(nomCourt(x))}</b></span></label>`).join("")}</div></fieldset>
-<div class="gestes"></div><label class="case"><span>Un geste précis (facultatif)</span><input name="geste" maxlength="60" autocomplete="off" placeholder="Ex. : appeler maman"></label>
-<p class="petit">Une intention ne pose pas de pierre. Un geste accompli, si.</p><button class="bouton" value="oui">Garder pour aujourd’hui</button><button class="bouton second" value="non" formnovalidate>Pas maintenant</button></form>`), f = boite.querySelector("form"), e = f.elements;
-  const gestes = () => { const L = de("active").filter(h => h.domaine && h.domaine === e.domaine.value); f.querySelector(".gestes").innerHTML = L.length ? `<p class="petit">Une de tes habitudes ?</p><div class="puces">${L.map(h => `<button type="button" data-id="${h.id}">${sur(h.nom)}</button>`).join("")}</div>` : ""; };
-  const verifier = () => e.texte.setCustomValidity(e.texte.value.trim() || e.geste.value.trim() ? "" : "Écris une phrase ou un geste."); let habitude = null;
-  f.addEventListener("input", x => { if (x.target.name === "domaine") { gestes(); habitude = null; } if (x.target.name === "geste") { habitude = null; for (const b of f.querySelectorAll(".gestes button")) b.removeAttribute("aria-pressed"); } verifier(); });
-  f.querySelector(".gestes").onclick = x => { const b = x.target.closest("button"); if (!b) return; for (const y of f.querySelectorAll(".gestes button")) y.removeAttribute("aria-pressed"); b.setAttribute("aria-pressed", "true"); habitude = b.dataset.id; e.geste.value = S.trouver(d, habitude).nom; verifier(); };
-  gestes(); verifier(); if (await p !== "oui") return;
-  d.reflexions.push({ id: S.nouvelId(), jour: aujourdhui(), texte: e.texte.value.trim(), fait: faitId, action: habitude || e.geste.value.trim() || null, domaine: e.domaine.value || null }); afficher(true);
-  if (garder()) dire(lieu() === "accueil" ? "Gardé pour aujourd’hui." : "Gardé. Tu le retrouveras dans Aujourd’hui.");
-}
+// Ce qui a été écrit avec l'ancienne fonction « Mettre en pratique » reste lisible ici.
 async function reflexion(id) {
   const r = d.reflexions.find(x => x.id === id); if (!r) return;
-  if (await ouvrir(`<form method="dialog" class="pile"><h2>À vivre</h2>${r.texte ? `<p class="citation">${sur(r.texte)}</p>` : ""}${r.action ? `<p>Mon geste : <b>${sur(nomGeste(r))}</b></p>` : ""}${r.jour ? `<p class="petit maj">${dateLongue(r.jour)}</p>` : ""}<button class="bouton second" value="non" autofocus>Fermer</button><button class="lien" value="oter">Retirer</button></form>`) !== "oter") return;
+  if (await ouvrir(`<form method="dialog" class="pile"><h2>Ce que j’ai voulu vivre</h2>${r.texte ? `<p class="citation">${sur(r.texte)}</p>` : ""}${r.action ? `<p>Mon geste : <b>${sur(nomGeste(r))}</b></p>` : ""}${r.jour ? `<p class="petit maj">${dateLongue(r.jour)}</p>` : ""}<button class="bouton second" value="non" autofocus>Fermer</button><button class="lien" value="oter">Retirer</button></form>`) !== "oter") return;
   const avant = [...d.reflexions]; d.reflexions = avant.filter(x => x !== r); afficher(true); garder() && dire("Retiré.", { nom: "Annuler", faire: () => { d.reflexions = avant; garder(); afficher(true); } });
 }
 // Le Rayonnement : après une pratique spirituelle, la lumière part du centre vers les six branches. Elle ne prend aucun toucher et ne donne aucun point.
-let invite = "", halo = null;
-function rayonner(id) {
-  halo?.remove(); const x = halo = Object.assign(document.createElement("div"), { className: `rayonnement ${doux() ? "doux" : ""}`, ariaHidden: "true", innerHTML: schema(true) }); document.body.append(x); setTimeout(() => x.remove(), doux() ? 1600 : 3600);
-  const j = jourVu(); if (hier || invite === j || d.reflexions.some(r => r.jour === j)) return; invite = j; // une invitation par jour, pas plus
-  dire("Et si tu le vivais aujourd’hui ?", { nom: "Mettre en pratique", faire: () => pratiquer("", C.idFait(id, j)) });
-}
+let halo = null;
+function rayonner() { halo?.remove(); const x = halo = Object.assign(document.createElement("div"), { className: `rayonnement ${doux() ? "doux" : ""}`, ariaHidden: "true", innerHTML: schema(true) }); document.body.append(x); setTimeout(() => x.remove(), doux() ? 1600 : 3600); }
 
 /* ---------- Aujourd'hui ---------- */
 
@@ -301,7 +307,7 @@ function carte(h, jour) {
   const rang = e.cycles.length; // le compteur repart, le cycle reste : on le montre
   const detail = [e.plein ? `${ordinal(rang)} cycle terminé, gardé pour toujours` : rang ? `${ordinal(rang + 1)} cycle` : "", f?.type === "courte" ? "Version courte, même pierre" : "", h.mode === "remplacer" && h.alternative && !f ? `À la place : ${sur(h.alternative)}` : "", sem ? `${R.foisCetteSemaine(d.faits, h.id, jour)} sur ${h.rythme.fois} cette semaine` : ""].filter(Boolean).join(". ");
   return `<li class="hab ${f ? "faite" : ""} ${neuve === h.id ? "choc" : ""} ${neuve === h.id && e.plein ? "fete" : ""}" data-hab="${h.id}">${neuve === h.id && e.plein ? `<em class="alleluia" aria-hidden="true">Alléluia !</em>` : ""}${medaillon(h)}<div class="corps"><div class="ligne"><button class="nom" data-faire="fiche" data-id="${h.id}"><span>${sur(h.nom)}⁠${I.suite}</span></button><b class="compte" aria-hidden="true">${e.n}/7</b></div>${rangee(e, neuve === h.id)}${detail ? `<small>${detail}</small>` : ""}</div>
-<button class="valider" data-faire="valider" data-id="${h.id}" aria-pressed="${!!f}" aria-label="${sur(h.nom)}, ${hier ? "fait hier" : "fait aujourd’hui"}"><i>${I.fait}</i></button>${!f && h.courte ? `<button class="courte" data-faire="courte" data-id="${h.id}"><span>Ou juste : ${sur(h.courte)}</span></button>` : ""}</li>`;
+<button class="valider" data-faire="valider" data-id="${h.id}" aria-pressed="${!!f}" aria-label="${sur(h.nom)}, ${hier ? "fait hier" : "fait aujourd’hui"}"><i>${I.fait}</i></button>${!f && h.courte ? `<button class="courte" data-faire="courte" data-id="${h.id}"><span>Ou juste : ${sur(h.courte)}</span></button>` : ""}${f ? `<button class="courte ressenti" data-faire="ressentir" data-id="${h.id}" data-jour="${jour}">${I.plume}<span>${enMots(ressentiDe(h.id, jour)) || "Comment c’était ?"}</span></button>` : ""}</li>`;
 }
 const retourSemence = () => { try { return sessionStorage.getItem("semence") ? `<a class="semence" href="../">${I.retour}Semence</a>` : ""; } catch { return ""; } };
 const devise = t => `<p class="devise"><span>${t}</span></p>`;
@@ -314,7 +320,6 @@ function accueil() {
 ${absent ? `<section class="carte-v2 pile retour" aria-labelledby="t-retour"><h2 id="t-retour">Toutes tes pierres sont toujours là</h2><p>On reprend ? Une seule version courte suffit.</p><details class="aide"><summary>Qu’est-ce qui a coincé ?</summary><div class="puces" role="group" aria-label="Ce qui a coincé">${OBSTACLES.map(([n], i) => `<button data-faire="obstacle" data-id="${i}">${n}</button>`).join("")}</div><p class="conseil" aria-live="polite" hidden></p></details><button class="lien" data-faire="vu">Reprendre</button></section>` : ""}
 ${dues.length ? `<ul class="habs">${dues.map(h => carte(h, jour)).join("")}</ul>` : actives.length ? `<p class="repos">Rien de prévu. Le repos compte aussi.</p>` : `<section class="carte-v2 pile debut-v2">${rangee({ n: 3 })}<h2>${d.habitudes.length ? "Aucune habitude en cours" : "Bienvenue dans Sept Fois"}</h2><p>Chaque fois que tu agis, une pierre se pose. Sept pierres forment un cycle, et rien ne se perd.</p><button class="bouton" data-faire="creer">Créer ma première habitude</button><a class="bouton second" href="#habitudes">Choisir parmi des idées</a></section>`}
 ${dues.length && faites === dues.length ? `<p class="fini">Tout est fait. Tu peux t’arrêter là.</p>` : ""}
-${hier ? "" : d.reflexions.filter(r => r.jour === jour).map(r => `<button class="ranger a-vivre" data-faire="reflexion" data-id="${r.id}"><svg viewBox="0 0 48 60" aria-hidden="true"><path d="M20.5 3h7v14h13v7h-13v32h-7V24h-13v-7h13z"/></svg><span><small>À vivre aujourd’hui</small><b>${sur(r.texte || nomGeste(r))}</b>${r.texte && r.action ? `<small>${sur(nomGeste(r))}</small>` : ""}</span>${I.suite}</button>`).join("")}
 ${autres.length ? `<details class="autres"><summary>Pas prévues ${hier ? "ce jour-là" : "aujourd’hui"} (${autres.length})</summary><ul class="habs">${autres.map(h => carte(h, jour)).join("")}</ul></details>` : ""}
 ${actives.length ? `<div class="outils"><button class="lien" data-faire="hier">${hier ? "Revenir à aujourd’hui" : "Cocher pour hier"}</button><button class="lien son" data-faire="son" aria-pressed="${d.reglages.sons}">${d.reglages.sons ? I.son : I.muet}Son</button><a class="lien" href="#habitudes">Mes habitudes</a></div>` : ""}
 ${reste ? `<button class="ranger" data-faire="classer"><span><b>${s(reste, "habitude")} à classer</b><small>Choisis leur domaine quand tu veux. Leurs cycles comptent déjà.</small></span>${I.suite}</button>` : ""}
@@ -370,7 +375,7 @@ async function revenir() { const a = S.avantRestauration(stock); if (a && await 
 async function effacer() {
   const r = await ouvrir(`<form method="dialog" class="pile"><h2>Tout effacer ?</h2><p>Tes habitudes, tes cycles, tes phrases et tes tenues disparaîtront de cet appareil. Sans copie, c’est définitif.</p><button class="bouton" value="copie">Garder une copie d’abord</button><button class="bouton danger" value="oui">Tout effacer</button><button class="bouton second" value="non">Annuler</button></form>`);
   if (r === "copie") return faire.exporter(); if (r !== "oui") return;
-  S.toutEffacer(stock); d = vide(); hier = false; nouveautes = false; invite = ""; location.hash = "accueil"; setTimeout(() => dire("Tout est effacé."), 80);
+  S.toutEffacer(stock); d = vide(); hier = false; nouveautes = false; location.hash = "accueil"; setTimeout(() => dire("Tout est effacé."), 80);
 }
 
 /* ---------- Repères ---------- */
@@ -424,7 +429,7 @@ async function fiche(id) {
   const r = await ouvrir(`<form method="dialog" class="pile fiche-v2"><header>${medaillon(h)}<div><h2>${sur(h.nom)}</h2><p class="petit">${sur(nomDomaine(h.domaine))}. ${{ active: rythme(h), pause: "En pause", acquise: "Dans mes acquis", archivee: "Archivée" }[h.statut]}</p></div></header>${rangee(e)}
 <p class="bilan-v2"><span><b>${e.actions}</b> ${e.actions > 1 ? "actions" : "action"}</span><span><b>${e.cycles.length}</b> ${e.cycles.length > 1 ? "cycles terminés" : "cycle terminé"}</span></p>
 ${infos.length ? `<dl>${infos.map(([k, v]) => `<div><dt>${k}</dt><dd>${sur(v)}</dd></div>`).join("")}</dl>` : ""}
-${derniers.length ? `<details class="aide"><summary>Les dernières fois</summary><ul class="fois">${derniers.map(f => `<li><span>${dateLongue(f.jour)}</span><small>${f.type === "courte" ? "Version courte" : ""}</small></li>`).join("")}</ul></details>` : ""}
+${derniers.length ? `<details class="aide"><summary>Les dernières fois</summary><ul class="fois">${derniers.map(f => `<li><span>${dateLongue(f.jour)}</span><small>${[f.type === "courte" ? "Version courte" : "", enMots(ressentiDe(id, f.jour))].filter(Boolean).join(". ")}</small></li>`).join("")}</ul></details>` : ""}
 ${vive ? `<button class="bouton" value="modifier">Modifier</button><div class="liens"><button class="lien" value="pause">Mettre en pause</button><button class="lien" value="acquise">C’est devenu naturel</button><button class="lien" value="retirer">Retirer</button></div>` : `<button class="bouton" value="active">Reprendre cette habitude</button>${h.statut === "archivee" ? "" : `<div class="liens"><button class="lien" value="modifier">Modifier</button><button class="lien" value="retirer">Retirer</button></div>`}`}
 <button class="bouton second" value="non" autofocus>Fermer</button></form>`);
   if (r === "modifier") return modifier(id);
@@ -519,7 +524,7 @@ function poser(id, type) {
   const li = page.querySelector(`[data-hab="${id}"]`); if (li && haut !== undefined) scrollBy(0, li.getBoundingClientRect().top - haut); li?.querySelector(".valider").focus({ preventScroll: true });
   if (!garder()) return; navigator.storage?.persist?.().catch(() => {});
   const g = C.profil(d).general;
-  if (!r.cycleClos) { if (r.nouveau && d.reglages.rayonnement && S.trouver(d, id).domaine === "spirituel") rayonner(id); return; } const bilan = { nom: "Faire le point", faire: () => point(id) }; dire(g.n > niveau ? `Alléluia ! Niveau ${g.n}, ${g.titre}.` : "Alléluia ! Un cycle de plus.", bilan);
+  if (!r.cycleClos) { if (r.nouveau && d.reglages.rayonnement && S.trouver(d, id).domaine === "spirituel") rayonner(); return; } const bilan = { nom: "Faire le point", faire: () => point(id) }; dire(g.n > niveau ? `Alléluia ! Niveau ${g.n}, ${g.titre}.` : "Alléluia ! Un cycle de plus.", bilan);
   if (d.droits.aVoir.length) { patienter(); attente = setTimeout(() => { attente = null; if (!boite.open && lieu() === "accueil" && !document.hidden) { rappel = bilan; decouvrir(); } }, doux() ? 1800 : 3000); }
 }
 async function point(id) {
@@ -536,7 +541,7 @@ const faire = {
     S.annuler(d, id, j); afficher(true); garder(); page.querySelector(`.valider[data-id="${id}"]`)?.focus({ preventScroll: true });
   },
   son() { d.reglages.sons = !d.reglages.sons; afficher(true); garder(); if (d.reglages.sons) sonner(false, 0); page.querySelector(".son")?.focus({ preventScroll: true }); },
-  courte: id => poser(id, "courte"), fiche, classer, domaine, reglages, joie, distinction, jour, reflexion, pratiquer: ici => pratiquer(ici || ""), souvenir: (id, b) => souvenir(id, b.dataset.jour),
+  courte: id => poser(id, "courte"), fiche, classer, domaine, reglages, joie, distinction, jour, reflexion, ressentir: (id, b) => ressentir(id, b.dataset.jour), souvenir: (id, b) => souvenir(id, b.dataset.jour),
   reculer(n, b) { const y = b.getBoundingClientRect().top; suivi.recul = Math.max(0, suivi.recul + +n); suivreFleche(b, y); }, annee(n, b) { const y = b.getBoundingClientRect().top; suivi.annee = +n; suivreFleche(b, y); },
   regarder, decouvrir, voirPiece(id) { vitrine.essai = PAR_ID[id]; vitrine.genre = PAR_ID[id].genre; },
   collection(g) { vitrine.genre = g; vitrine.essai = null; afficher(true); page.querySelector(`[data-faire="collection"][data-id="${g}"]`).focus({ preventScroll: true }); },
