@@ -96,6 +96,15 @@ export function ressentir(d, id, jour, x) {
 }
 export function noterJournee(d, jour, x) { return joursValides(jour) ? noter(d, "journees", d.journees.find(y => y.jour === jour), { energie: trois(x.energie), humeur: trois(x.humeur), texte: texte(x.texte, 500) }, { jour }) : null; }
 
+// Croise une habitude avec l'énergie ou l'humeur du même jour. grille[niveau][effort], de 0 à 2. Compte seulement les jours faits et notés des deux côtés, les 40 derniers.
+export function croiser(d, id, cle) {
+  const J = new Map(d.journees.map(x => [x.jour, x[cle]])), L = d.ressentis.filter(r => r.habitude === id && r.effort && J.get(r.jour) && d.faits[r.jour]?.[id]).sort((a, b) => (a.jour < b.jour ? 1 : -1)).slice(0, 40), grille = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  for (const r of L) grille[J.get(r.jour) - 1][r.effort - 1]++;
+  // Une tendance demande dix jours en tout, quatre à ce niveau, et la même réponse au moins six fois sur dix. Sinon null : on ne devine pas.
+  const tendances = grille.map(R => { const n = R[0] + R[1] + R[2], m = Math.max(...R); return L.length >= 10 && n >= 4 && m / n >= .6 ? R.indexOf(m) : null; });
+  return { total: L.length, grille, tendances };
+}
+
 /* Copie de sécurité. Un nom d'application différent : la version 1 refuse ce fichier au lieu de se vider en le lisant. */
 export const exporter = d => JSON.stringify({ application: "sept-fois-2", ...d }, null, 2);
 export function preparerImport(contenu) { // lit et montre, sans rien remplacer

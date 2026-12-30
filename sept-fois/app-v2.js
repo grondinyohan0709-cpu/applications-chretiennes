@@ -235,6 +235,20 @@ async function journee(j) {
   const v = journeeDe(j), x = await questionner("Ma journée", `Dans l’ensemble, ${quand(j)}`, [["energie", "Mon énergie", ENERGIE], ["humeur", "Mon humeur", HUMEUR]], "Un mot sur ta journée", "Ex. : mal dormi, mais une belle rencontre", v);
   if (x) apresNote(S.noterJournee(d, j, x), () => journeeDe(j), !!v, '[data-faire="journee"]');
 }
+// Dans la fiche de chaque habitude : ce qui se répète selon l'énergie ou l'humeur. On décrit ce qui va ensemble, jamais une cause.
+const CROISER = {
+  energie: { nom: "Énergie", mots: ENERGIE, quand: ["Quand tu es à plat", "Quand ton énergie est moyenne", "Quand tu es en forme"], tous: "En forme ou à plat", bas: "même à plat" },
+  humeur: { nom: "Humeur", mots: HUMEUR, quand: ["Quand ton humeur n’est pas top", "Quand ton humeur est correcte", "Quand tu es de bonne humeur"], tous: "Bonne humeur ou pas", bas: "même sans être d’humeur" },
+};
+function croisement(id, cle) {
+  const { total, grille, tendances: T } = S.croiser(d, id, cle), c = CROISER[cle], fin = v => `, c’est souvent ${["difficile", "ni facile ni difficile", "facile"][v]}.`, bas = grille[0].reduce((a, b) => a + b);
+  if (!total) return `<p class="petit">Rien à comparer pour l’instant. Il faut noter le même jour « Ma journée » et « Comment c’était ? ».</p>`;
+  const phrases = T[0] !== null && T[0] === T[2] ? [c.tous + fin(T[0])] : [2, 0].filter(i => T[i] !== null).map(i => c.quand[i] + fin(T[i])); if (!phrases.length && T[1] !== null) phrases.push(c.quand[1] + fin(T[1]));
+  return `${total < 10 ? `<p class="petit">${s(total, "jour comparé")}. À partir de 10, une phrase dira ce qui se répète.</p>` : (phrases.length ? phrases : ["Pour l’instant, rien ne se répète vraiment."]).map(x => `<p class="constat">${x}</p>`).join("")}
+<table><thead><tr><th scope="col"><span class="lecteur">${c.nom}</span></th>${EFFORT.map(x => `<th scope="col">${x}</th>`).join("")}</tr></thead><tbody>${[2, 1, 0].map(i => `<tr><th scope="row">${c.mots[i]}</th>${grille[i].map(n => `<td><span class="lecteur">${s(n, "jour")}</span><span class="grains" aria-hidden="true">${"<i></i>".repeat(n)}</span></td>`).join("")}</tr>`).join("")}</tbody></table>
+<p class="petit">${total === 40 ? "Un point, un jour. Tes 40 derniers jours comparés." : "Un point, un jour."}</p>${bas ? `<p class="courage">${bas > 1 ? `${bas} fois` : "Une fois"}, tu l’as fait ${c.bas}.</p>` : ""}`;
+}
+const selon = id => `<section class="selon"><h3>Ce qui se répète</h3>${Object.keys(CROISER).some(k => S.croiser(d, id, k).total) ? `<fieldset class="choix modes"><legend class="lecteur">Comparer avec</legend>${Object.entries(CROISER).map(([k, c], i) => `<label><input type="radio" name="selon" value="${k}" ${i ? "" : "checked"}><span>${c.nom}</span></label>`).join("")}</fieldset>` : ""}${Object.keys(CROISER).map((k, i) => `<div data-selon="${k}" ${i ? "hidden" : ""}>${croisement(id, k)}</div>`).join("")}</section>`;
 // La même période que le calendrier. En haut la personne, en bas chaque habitude avec sa propre ligne : on compare d'un coup d'œil, sans rien conclure à sa place.
 function ressentis() {
   const fin = R.decaler(aujourdhui(), -28 * suivi.recul), debut = R.decaler(fin, -27), jours = Array.from({ length: 28 }, (_, i) => R.decaler(debut, i)), dans = r => r.jour >= debut && r.jour <= fin, J = d.journees.filter(dans), H = d.ressentis.filter(dans);
@@ -447,13 +461,15 @@ const choixDomaine = (nom, choisi, rien) => `<select name="${nom}"><option value
 async function fiche(id) {
   const h = S.trouver(d, id); if (!h) return; const e = etat(h, jourVu()), derniers = C.faitsDe(d.faits, id).slice(-5).reverse(), vive = h.statut === "active";
   const infos = [["Je veux", h.objectif], ["À la place", h.alternative], ["Pourquoi", h.raison], ["Quand", h.declencheur], ["Version courte", h.courte]].filter(x => x[1]);
-  const r = await ouvrir(`<form method="dialog" class="pile fiche-v2"><header>${medaillon(h)}<div><h2>${sur(h.nom)}</h2><p class="petit">${sur(nomDomaine(h.domaine))}. ${{ active: rythme(h), pause: "En pause", acquise: "Dans mes acquis", archivee: "Archivée" }[h.statut]}</p></div></header>${rangee(e)}
+  const p = ouvrir(`<form method="dialog" class="pile fiche-v2"><header>${medaillon(h)}<div><h2>${sur(h.nom)}</h2><p class="petit">${sur(nomDomaine(h.domaine))}. ${{ active: rythme(h), pause: "En pause", acquise: "Dans mes acquis", archivee: "Archivée" }[h.statut]}</p></div></header>${rangee(e)}
 <p class="bilan-v2"><span><b>${e.actions}</b> ${e.actions > 1 ? "actions" : "action"}</span><span><b>${e.cycles.length}</b> ${e.cycles.length > 1 ? "cycles terminés" : "cycle terminé"}</span></p>
 ${infos.length ? `<dl>${infos.map(([k, v]) => `<div><dt>${k}</dt><dd>${sur(v)}</dd></div>`).join("")}</dl>` : ""}
+${selon(id)}
 ${derniers.length ? `<details class="aide"><summary>Les dernières fois</summary><ul class="fois">${derniers.map(f => `<li><span>${dateLongue(f.jour)}</span><small>${[f.type === "courte" ? "Version courte" : "", enMots(ressentiDe(id, f.jour))].filter(Boolean).join(". ")}</small></li>`).join("")}</ul></details>` : ""}
 ${vive ? `<button class="bouton" value="modifier">Modifier</button><div class="liens"><button class="lien" value="pause">Mettre en pause</button><button class="lien" value="acquise">C’est devenu naturel</button><button class="lien" value="retirer">Retirer</button></div>` : `<button class="bouton" value="active">Reprendre cette habitude</button>${h.statut === "archivee" ? "" : `<div class="liens"><button class="lien" value="modifier">Modifier</button><button class="lien" value="retirer">Retirer</button></div>`}`}
 <button class="bouton second" value="non" autofocus>Fermer</button></form>`);
-  if (r === "modifier") return modifier(id);
+  boite.querySelector(".selon").addEventListener("change", e => { for (const x of boite.querySelectorAll("[data-selon]")) x.hidden = x.dataset.selon !== e.target.value; });
+  const r = await p; if (r === "modifier") return modifier(id);
   if (r === "retirer") return retirer([id]);
   if (["pause", "acquise", "active"].includes(r)) { const avant = h.statut; S.changerStatut(d, id, r); if (accorder(d, aujourdhui())) nouveautes = true; afficher(true); if (garder()) dire({ pause: "En pause. Tes pierres t’attendent.", acquise: "Dans tes acquis. Belle étape.", active: "De retour dans ta journée." }[r], { nom: "Annuler", faire: () => { S.changerStatut(d, id, avant); garder(); afficher(true); } }); }
 }
