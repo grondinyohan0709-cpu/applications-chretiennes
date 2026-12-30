@@ -6,9 +6,8 @@ Ce fichier est public. « À confirmer par Yohan » marque ce qui est déduit, p
 ## En bref
 Mis à jour le 30/12/2026.
 - **Où ça en est** : Semence, Sept Fois, Fruit de l'Esprit et Parabole sont en ligne, tests réussis.
-- **En attente d'accord** : Sept Fois, « Ce qui se répète » dans la fiche de chaque habitude.
 - **En cours** : la refonte visuelle de Fruit de l'Esprit et Parabole, en brouillon.
-- **Prochaine étape** : essayer « Ma journée » et « Comment c'était ? » de Sept Fois sur iPhone (publiés le 30/12/2026).
+- **Prochaine étape** : essayer « Ma journée », « Comment c'était ? » et « Ce qui se répète » de Sept Fois sur iPhone (publiés le 30/12/2026).
 - **Bloqué par** : l'avis de Yohan sur la refonte visuelle.
 
 ## Semence (la page d'accueil)
@@ -26,7 +25,7 @@ Mis à jour le 30/12/2026.
   « Ma journée » ; « Comment c'était ? » ne parle plus que de l'habitude (difficile, moyen, facile) ;
   dans Progression, une courbe par habitude. Les réponses déjà notées en ligne sont reprises.
 - **Prochaine étape** : l'essayer sur un vrai iPhone.
-- **Prêt, pas en ligne** (branche `sept-fois-2`) : « Ce qui se répète », dans la fiche de chaque habitude,
+- **Publié aussi, avec l'accord de Yohan** : « Ce qui se répète », dans la fiche de chaque habitude,
   croise l'énergie ou l'humeur du jour (de bas en haut) avec la difficulté (de gauche à droite), axes croisés au centre. Aucune phrase
   avant dix jours comparés.
 - **Décisions connues** : rien ne baisse à cause d'un jour manqué ; pas de série à tenir ;
