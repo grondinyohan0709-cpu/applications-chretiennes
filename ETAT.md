@@ -6,9 +6,8 @@ Ce fichier est public. « À confirmer par Yohan » marque ce qui est déduit, p
 ## En bref
 Mis à jour le 30/12/2026.
 - **Où ça en est** : Semence, Sept Fois, Fruit de l'Esprit et Parabole sont en ligne, tests réussis.
-- **En attente d'accord** : Sept Fois, « Ma journée » séparée de la difficulté de chaque habitude (branche `sept-fois-2`).
 - **En cours** : la refonte visuelle de Fruit de l'Esprit et Parabole, en brouillon.
-- **Prochaine étape** : essayer « Comment c'était ? » de Sept Fois sur iPhone (publié le 30/12/2026).
+- **Prochaine étape** : essayer « Ma journée » et « Comment c'était ? » de Sept Fois sur iPhone (publiés le 30/12/2026).
 - **Bloqué par** : l'avis de Yohan sur la refonte visuelle.
 
 ## Semence (la page d'accueil)
@@ -22,10 +21,11 @@ Mis à jour le 30/12/2026.
   20 décors, progression, bilan annuel, copie des données). Elle reprend les données de la version 1.
 - **Publié le 30/12/2026, avec l'accord de Yohan** : « Mettre en pratique » est retiré, et
   « Comment c'était ? » apparaît sous chaque habitude cochée, avec l'évolution dans Progression.
-- **Prêt, pas en ligne** (branche `sept-fois-2`) : énergie et humeur se notent une fois par jour dans
+- **Publié ensuite, avec l'accord de Yohan** : énergie et humeur se notent une fois par jour dans
   « Ma journée » ; « Comment c'était ? » ne parle plus que de l'habitude (difficile, normal, facile) ;
   dans Progression, une courbe par habitude. Les réponses déjà notées en ligne sont reprises.
-- **Prochaine étape** : l'accord de Yohan, puis l'essayer sur un vrai iPhone.
+- **Prochaine étape** : l'essayer sur un vrai iPhone.
+- **Idée de Yohan, à valider** : croiser l'énergie et l'humeur avec la difficulté d'une habitude.
 - **Décisions connues** : rien ne baisse à cause d'un jour manqué ; pas de série à tenir ;
   la vie spirituelle n'a pas de niveau ; les fichiers de la version 1 restent le temps que
   chaque téléphone se mette à jour.
