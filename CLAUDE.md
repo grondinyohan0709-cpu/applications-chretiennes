@@ -4,7 +4,8 @@ Une famille de petites applications web gratuites, en français, sans compte et 
 Elles aident à grandir dans la foi, seul ou ensemble. Elles s'installent sur l'écran d'accueil
 d'un téléphone et fonctionnent hors ligne.
 
-**Au début : lis `ETAT.md`** (où en est chaque application). **À la fin : mets-le à jour.**
+**Au début : lis `ETAT.md`** (où en est chaque application). **À la fin : mets-le
+à jour**, surtout sa partie « En bref », que Bras droit (l'assistant de Yohan) lit.
 
 ## Me parler et travailler (règles globales de Yohan)
 

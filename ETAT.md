@@ -1,10 +1,14 @@
 # État des applications
 
-Mis à jour le 30/12/2026, à partir du code, des tests et de l'historique.
+Écrit à partir du code, des tests et de l'historique.
 Ce fichier est public. « À confirmer par Yohan » marque ce qui est déduit, pas décidé.
 
-**Prochaine étape conseillée (à confirmer par Yohan)** : regarder sur iPhone la nouveauté de
-Sept Fois qui attend sur la branche `sept-fois-2`, puis décider de la mettre en ligne ou non.
+## En bref
+Mis à jour le 30/12/2026.
+- **Où ça en est** : Semence, Sept Fois, Fruit de l'Esprit et Parabole sont en ligne, tests réussis.
+- **En cours** : trois changements de Sept Fois attendent sur la branche `sept-fois-2`.
+- **Prochaine étape** : les regarder sur iPhone, puis les publier ou non (à confirmer par Yohan).
+- **Bloqué par** : l'avis de Yohan sur Sept Fois et sur la refonte visuelle en brouillon.
 
 ## Semence (la page d'accueil)
 - **Fait** : en ligne. Réunit les trois applications, s'installe, prépare le mode hors ligne.
