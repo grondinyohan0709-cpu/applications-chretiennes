@@ -6,9 +6,9 @@ Ce fichier est public. « À confirmer par Yohan » marque ce qui est déduit, p
 ## En bref
 Mis à jour le 30/12/2026.
 - **Où ça en est** : Semence, Sept Fois, Fruit de l'Esprit et Parabole sont en ligne, tests réussis.
-- **En cours** : trois changements de Sept Fois attendent sur la branche `sept-fois-2`.
-- **Prochaine étape** : les regarder sur iPhone, puis les publier ou non (à confirmer par Yohan).
-- **Bloqué par** : l'avis de Yohan sur Sept Fois et sur la refonte visuelle en brouillon.
+- **En cours** : la refonte visuelle de Fruit de l'Esprit et Parabole, en brouillon.
+- **Prochaine étape** : essayer « Comment c'était ? » de Sept Fois sur iPhone (publié le 30/12/2026).
+- **Bloqué par** : l'avis de Yohan sur la refonte visuelle.
 
 ## Semence (la page d'accueil)
 - **Fait** : en ligne. Réunit les trois applications, s'installe, prépare le mode hors ligne.
@@ -19,10 +19,9 @@ Mis à jour le 30/12/2026.
 ## Sept Fois
 - **Fait** : version 2 en ligne depuis le 28/12/2026 (cycles de sept pierres, personnage, 50 tenues,
   20 décors, progression, bilan annuel, copie des données). Elle reprend les données de la version 1.
-- **En cours** : branche `sept-fois-2`, trois changements du 30/12/2026, pas encore en ligne :
-  « Mettre en pratique » est retiré, et « Comment c'était ? » apparaît sous chaque habitude cochée,
-  avec l'évolution dans Progression.
-- **Prochaine étape** : valider ces changements sur iPhone, puis publier. À confirmer par Yohan.
+- **Publié le 30/12/2026, avec l'accord de Yohan** : « Mettre en pratique » est retiré, et
+  « Comment c'était ? » apparaît sous chaque habitude cochée, avec l'évolution dans Progression.
+- **Prochaine étape** : l'essayer sur un vrai iPhone.
 - **Décisions connues** : rien ne baisse à cause d'un jour manqué ; pas de série à tenir ;
   la vie spirituelle n'a pas de niveau ; les fichiers de la version 1 restent le temps que
   chaque téléphone se mette à jour.
@@ -51,7 +50,7 @@ Mis à jour le 30/12/2026.
   À confirmer par Yohan.
 
 ## Tests, le 30/12/2026
-Lancés sur la version de `main`, sur le Mac de Yohan, avec Chrome.
+Lancés sur la version publiée ce jour-là, sur le Mac de Yohan, avec Chrome.
 
 | Application | Résultat |
 |---|---|
@@ -60,4 +59,4 @@ Lancés sur la version de `main`, sur le Mac de Yohan, avec Chrome.
 | Parabole | Réussi : 6000 parties simulées, 221 paires et références contrôlées |
 | Sept Fois | Réussi. Deux tests d'écran ont échoué une fois quand le Mac était chargé, puis réussi à la relance |
 
-La branche `sept-fois-2` réussit aussi tous les tests de Sept Fois. Rien n'a été essayé sur un vrai iPhone.
+Rien n'a été essayé sur un vrai iPhone.
