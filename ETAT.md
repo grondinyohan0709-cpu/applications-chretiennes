@@ -23,7 +23,7 @@ Mis à jour le 30/12/2026.
 - **Publié le 30/12/2026, avec l'accord de Yohan** : « Mettre en pratique » est retiré, et
   « Comment c'était ? » apparaît sous chaque habitude cochée, avec l'évolution dans Progression.
 - **Publié ensuite, avec l'accord de Yohan** : énergie et humeur se notent une fois par jour dans
-  « Ma journée » ; « Comment c'était ? » ne parle plus que de l'habitude (difficile, normal, facile) ;
+  « Ma journée » ; « Comment c'était ? » ne parle plus que de l'habitude (difficile, moyen, facile) ;
   dans Progression, une courbe par habitude. Les réponses déjà notées en ligne sont reprises.
 - **Prochaine étape** : l'essayer sur un vrai iPhone.
 - **Prêt, pas en ligne** (branche `sept-fois-2`) : « Ce qui se répète », dans la fiche de chaque habitude,

@@ -209,7 +209,7 @@ async function jour(j) {
 
 // Deux niveaux séparés. La journée parle de la personne : énergie, humeur, une fois par jour. L'habitude parle du geste : facile ou difficile.
 // Tout est facultatif. On décrit, on ne note pas : aucune pierre, aucun total, aucune couleur d'alerte.
-const EFFORT = ["Difficile", "Normal", "Facile"], ENERGIE = ["À plat", "Moyenne", "En forme"], HUMEUR = ["Pas top", "Ça va", "Joyeuse"];
+const EFFORT = ["Difficile", "Moyen", "Facile"], ENERGIE = ["À plat", "Moyenne", "En forme"], HUMEUR = ["Pas top", "Ça va", "Joyeuse"];
 const ressentiDe = (id, j) => d.ressentis.find(r => r.habitude === id && r.jour === j), journeeDe = j => d.journees.find(r => r.jour === j);
 const avecMot = (t, r) => sur([t, r.texte && `« ${r.texte} »`].filter(Boolean).join(". "));
 const enMots = r => (r ? avecMot(r.effort ? EFFORT[r.effort - 1] : "", r) : "");
@@ -237,18 +237,19 @@ async function journee(j) {
 }
 // Dans la fiche de chaque habitude : ce qui se répète selon l'énergie ou l'humeur. On décrit ce qui va ensemble, jamais une cause.
 const pile = i => dessin(`M3 8h15v8H3zM21 10.5v3${[" M6 10.5v3", " M6 10.5v3M9 10.5v3", " M6 10.5v3M9 10.5v3M12 10.5v3M15 10.5v3"][i]}`), visage = i => dessin(`M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 9.5v.6M15 9.5v.6${["M8.5 16.2q3.5-3 7 0", "M8.5 15h7", "M8 14q4 4.2 8 0"][i]}`);
+const pente = i => dessin(["M3 20h18V4z", "M3 20h18v-9z", "M3 20h18v-3z"][i]);
 const CROISER = {
-  energie: { nom: "Énergie", axe: "Mon énergie", signe: pile, mots: ENERGIE, quand: ["Quand tu es à plat", "Quand ton énergie est moyenne", "Quand tu es en forme"], tous: "En forme ou à plat", bas: "même à plat" },
-  humeur: { nom: "Humeur", axe: "Mon humeur", signe: visage, mots: HUMEUR, quand: ["Quand ton humeur n’est pas top", "Quand ton humeur est correcte", "Quand tu es de bonne humeur"], tous: "Bonne humeur ou pas", bas: "même sans être d’humeur" },
+  energie: { nom: "Énergie", axe: "Mon énergie", monte: "Plus d’énergie", signe: pile, mots: ENERGIE, quand: ["Quand tu es à plat", "Quand ton énergie est moyenne", "Quand tu es en forme"], tous: "En forme ou à plat", bas: "même à plat" },
+  humeur: { nom: "Humeur", axe: "Mon humeur", monte: "Meilleure humeur", signe: visage, mots: HUMEUR, quand: ["Quand ton humeur n’est pas top", "Quand ton humeur est correcte", "Quand tu es de bonne humeur"], tous: "Bonne humeur ou pas", bas: "même sans être d’humeur" },
 };
 function croisement(id, cle) {
   const { total, grille, tendances: T } = S.croiser(d, id, cle), c = CROISER[cle], fin = v => `, c’est souvent ${["difficile", "ni facile ni difficile", "facile"][v]}.`, bas = grille[0].reduce((a, b) => a + b);
   if (!total) return `<p class="petit">Rien à comparer pour l’instant. Il faut noter le même jour « Ma journée » et « Comment c’était ? ».</p>`;
   const vus = T[0] !== null && T[0] === T[2] ? [0, 2] : T[0] !== null || T[2] !== null ? [2, 0].filter(i => T[i] !== null) : T[1] !== null ? [1] : [], phrases = vus[1] === 2 ? [c.tous + fin(T[0])] : vus.map(i => c.quand[i] + fin(T[i])), max = Math.max(...grille.flat());
-  // Deux axes : la personne vers le haut, la facilité vers la droite. La surface du rond suit le nombre de jours ; les ronds foncés sont ceux dont parle la phrase.
+  // Deux axes qui vont du moins au plus : l'énergie vers le haut, la facilité vers la droite. La pente s'aplatit quand c'est plus facile. La surface du rond suit le nombre de jours ; les ronds foncés sont ceux dont parle la phrase.
   const rond = (n, fort) => (n ? `<i class="pastille-jours ${fort ? "fort" : ""}" style="--t:${Math.round(92 * Math.sqrt(n / max))}%">${n}</i><span class="lecteur"> ${n > 1 ? "jours" : "jour"}</span>` : `<span class="lecteur">Aucun jour</span>`);
   return `${total < 10 ? `<p class="petit">${s(total, "jour comparé")}. À partir de 10, une phrase dira ce qui se répète.</p>` : (phrases.length ? phrases : ["Pour l’instant, rien ne se répète vraiment."]).map(x => `<p class="constat">${x}</p>`).join("")}
-<div class="plan"><p class="axe-y" aria-hidden="true"><span>${c.axe}</span></p><table><thead class="lecteur"><tr><th scope="col">${c.axe}</th>${EFFORT.map(x => `<th scope="col">${x}</th>`).join("")}</tr></thead><tbody>${[2, 1, 0].map(i => `<tr><th scope="row">${c.signe(i)}${c.mots[i]}</th>${grille[i].map((n, e) => `<td>${rond(n, vus.includes(i) && T[i] === e)}</td>`).join("")}</tr>`).join("")}</tbody></table><p class="axe-x" aria-hidden="true"><span class="crans">${EFFORT.map(x => `<small>${x}</small>`).join("")}</span><span class="nom">Cette habitude était…</span></p></div>
+<div class="plan"><p class="axe-y" aria-hidden="true">${c.monte}</p><table><thead class="lecteur"><tr><th scope="col">${c.axe}</th>${EFFORT.map(x => `<th scope="col">${x}</th>`).join("")}</tr></thead><tbody>${[2, 1, 0].map(i => `<tr><th scope="row">${c.signe(i)}${c.mots[i]}</th>${grille[i].map((n, e) => `<td>${rond(n, vus.includes(i) && T[i] === e)}</td>`).join("")}</tr>`).join("")}</tbody><tfoot aria-hidden="true"><tr><th></th>${EFFORT.map((x, i) => `<th>${pente(i)}${x}</th>`).join("")}</tr></tfoot></table><p class="axe-x" aria-hidden="true">Plus facile</p></div>
 <p class="petit">Le chiffre, c’est le nombre de jours${total === 40 ? ", sur les 40 derniers comparés" : ""}. Plus le rond est grand, plus c’est arrivé.</p>${bas ? `<p class="courage">${bas > 1 ? `${bas} fois` : "Une fois"}, tu l’as fait ${c.bas}.</p>` : ""}`;
 }
 const selon = id => `<section class="selon"><h3>Ce qui se répète</h3>${Object.keys(CROISER).some(k => S.croiser(d, id, k).total) ? `<fieldset class="choix modes"><legend class="lecteur">Comparer avec</legend>${Object.entries(CROISER).map(([k, c], i) => `<label><input type="radio" name="selon" value="${k}" ${i ? "" : "checked"}><span>${c.nom}</span></label>`).join("")}</fieldset>` : ""}${Object.keys(CROISER).map((k, i) => `<div data-selon="${k}" ${i ? "hidden" : ""}>${croisement(id, k)}</div>`).join("")}</section>`;
