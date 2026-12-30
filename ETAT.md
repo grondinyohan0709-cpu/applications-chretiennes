@@ -60,4 +60,4 @@ Lancés sur la version de `main`, sur le Mac de Yohan, avec Chrome.
 | Parabole | Réussi : 6000 parties simulées, 221 paires et références contrôlées |
 | Sept Fois | Réussi. Deux tests d'écran ont échoué une fois quand le Mac était chargé, puis réussi à la relance |
 
-La branche `sept-fois-2` n'a pas été testée ce jour-là. Rien n'a été essayé sur un vrai iPhone.
+La branche `sept-fois-2` réussit aussi tous les tests de Sept Fois. Rien n'a été essayé sur un vrai iPhone.
