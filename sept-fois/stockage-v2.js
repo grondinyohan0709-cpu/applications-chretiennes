@@ -94,7 +94,7 @@ export function ressentir(d, id, jour, x) {
   const h = trouver(d, id), r = d.ressentis.find(y => y.habitude === id && y.jour === jour); if (!joursValides(jour) || !(h || r)) return null;
   return noter(d, "ressentis", r, { effort: trois(x.effort), texte: texte(x.texte, 500) }, { id: nouvelId(), habitude: id, jour, nom: h?.nom });
 }
-export function noterJournee(d, jour, x) { return joursValides(jour) ? noter(d, "journees", d.journees.find(y => y.jour === jour), { energie: trois(x.energie), humeur: trois(x.humeur), texte: texte(x.texte, 500) }, { jour }) : null; }
+export function noterJournee(d, jour, x) { return joursValides(jour) ? noter(d, "journees", d.journees.find(y => y.jour === jour), { energie: trois(x.energie), humeur: trois(x.humeur), sommeil: trois(x.sommeil), bas: x.bas === true, haut: x.haut === true, texte: texte(x.texte, 500) }, { jour }) : null; }
 
 // Croise une habitude avec l'énergie ou l'humeur du même jour. grille[niveau][effort], de 0 à 2. Compte seulement les jours faits et notés des deux côtés, les 40 derniers.
 export function croiser(d, id, cle) {

@@ -6,6 +6,7 @@ Ce fichier est public. « À confirmer par Yohan » marque ce qui est déduit, p
 ## En bref
 Mis à jour le 30/12/2026.
 - **Où ça en est** : Semence, Sept Fois, Fruit de l'Esprit et Parabole sont en ligne, tests réussis.
+- **En attente d'accord** : Sept Fois, la journée hors norme et le sommeil.
 - **En cours** : la refonte visuelle de Fruit de l'Esprit et Parabole, en brouillon.
 - **Prochaine étape** : essayer « Ma journée », « Comment c'était ? » et « Ce qui se répète » de Sept Fois sur iPhone (publiés le 30/12/2026).
 - **Bloqué par** : l'avis de Yohan sur la refonte visuelle.
@@ -28,6 +29,9 @@ Mis à jour le 30/12/2026.
 - **Publié aussi, avec l'accord de Yohan** : « Ce qui se répète », dans la fiche de chaque habitude,
   croise l'énergie ou l'humeur du jour (de bas en haut) avec la difficulté (de gauche à droite), axes croisés au centre. Aucune phrase
   avant dix jours comparés.
+- **Prêt, pas en ligne** (branche `sept-fois-2`) : le sommeil dans « Ma journée » et dans « Ce qui se
+  répète » ; la journée hors norme (très bas, très haut), qui ouvre l'aide (3114, 112, personne de
+  confiance) et replie les habitudes ce jour-là. L'application ne pose aucun diagnostic.
 - **Décisions connues** : rien ne baisse à cause d'un jour manqué ; pas de série à tenir ;
   la vie spirituelle n'a pas de niveau ; les fichiers de la version 1 restent le temps que
   chaque téléphone se mette à jour.

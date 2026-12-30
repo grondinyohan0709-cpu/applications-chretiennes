@@ -25,7 +25,9 @@ export const rythmeSur = r => {
   const jours = [0, 1, 2, 3, 4, 5, 6].filter(j => liste(r.jours).includes(j)); return { genre: "jours", jours: jours.length ? jours : [0, 1, 2, 3, 4, 5, 6] };
 };
 export const REGLAGES = { sons: true, vibrations: true, rayonnement: true, mouvementReduit: false };
-export const vide = () => ({ version: 2, migration: null, domaines: {}, habitudes: [], faits: {}, ancien: null, droits: { tenues: [1], decors: ["matin"], titres: [], collection: {}, aVoir: [] }, recompenses: [], distinctions: [], reflexions: [], memoires: [], ressentis: [], journees: [], perso: { teint: "hale", cheveux: "brun", decor: "matin", tenue: 0, apparence: "", lieu: "" }, reglages: { ...REGLAGES }, retourVu: "", installationVue: false, copie: null });
+// La personne à appeler quand ça ne va pas : un nom et un numéro, gardés sur l'appareil. Un numéro douteux est refusé.
+export const proche = p => { const nom = objet(p) ? texte(p.nom, 40) : "", tel = objet(p) ? texte(p.tel, 25) : ""; return nom && /^\+?[0-9][0-9 .()-]+$/.test(tel) ? { nom, tel } : null; };
+export const vide = () => ({ version: 2, migration: null, domaines: {}, habitudes: [], faits: {}, ancien: null, droits: { tenues: [1], decors: ["matin"], titres: [], collection: {}, aVoir: [] }, recompenses: [], distinctions: [], reflexions: [], memoires: [], ressentis: [], journees: [], proche: null, perso: { teint: "hale", cheveux: "brun", decor: "matin", tenue: 0, apparence: "", lieu: "" }, reglages: { ...REGLAGES }, retourVu: "", installationVue: false, copie: null });
 
 export class DonneesInvalides extends Error {}
 
@@ -105,10 +107,11 @@ export function lireV2(x) {
   // Deux choses à ne pas mélanger : un ressenti parle d'une habitude ce jour-là, une journée parle de la personne. Réponses de 1 à 3, ou vides. Ils restent même si la pierre est annulée.
   const note = (r, k) => entier(r[k], 1, 3, null), anciens = {};
   for (const r of liste(x.ressentis)) { const u = objet(r) && estId(r.id) && estId(r.habitude) && joursValides(r.jour) && { id: r.id, habitude: r.habitude, jour: r.jour, nom: texte(r.nom, 60) || "Habitude", effort: note(r, "effort"), texte: texte(r.texte, 500) }; if (u) for (const k of ["energie", "humeur"]) if (note(r, k)) ((anciens[r.jour] ??= {})[k] ??= []).push(r[k]); u && (u.effort || u.texte) ? v.ressentis.push(u) : u && (note(r, "energie") || note(r, "humeur")) || rejeter(); }
-  for (const r of liste(x.journees)) { const u = objet(r) && joursValides(r.jour) && !v.journees.some(y => y.jour === r.jour) && { jour: r.jour, energie: note(r, "energie"), humeur: note(r, "humeur"), texte: texte(r.texte, 500) }; u && (u.energie || u.humeur || u.texte) ? v.journees.push(u) : rejeter(); }
+  for (const r of liste(x.journees)) { const u = objet(r) && joursValides(r.jour) && !v.journees.some(y => y.jour === r.jour) && { jour: r.jour, energie: note(r, "energie"), humeur: note(r, "humeur"), sommeil: note(r, "sommeil"), bas: r.bas === true, haut: r.haut === true, texte: texte(r.texte, 500) }; u && (u.energie || u.humeur || u.sommeil || u.bas || u.haut || u.texte) ? v.journees.push(u) : rejeter(); }
   // Le 30 décembre 2026, énergie et humeur se notaient habitude par habitude : elles passent dans la journée (la moyenne s'il y en a plusieurs), sans toucher à une journée déjà notée.
   const moyenne = L => (L ? Math.round(L.reduce((a, b) => a + b, 0) / L.length) : null);
-  for (const [jour, a] of Object.entries(anciens)) if (!v.journees.some(y => y.jour === jour)) v.journees.push({ jour, energie: moyenne(a.energie), humeur: moyenne(a.humeur), texte: "" });
+  for (const [jour, a] of Object.entries(anciens)) if (!v.journees.some(y => y.jour === jour)) v.journees.push({ jour, energie: moyenne(a.energie), humeur: moyenne(a.humeur), sommeil: null, bas: false, haut: false, texte: "" });
+  v.proche = proche(x.proche);
   if (objet(x.perso)) v.perso = { teint: texte(x.perso.teint, 20) || "hale", cheveux: texte(x.perso.cheveux, 20) || "brun", decor: texte(x.perso.decor, 20) || "matin", tenue: entier(x.perso.tenue, 0, 99, 0), apparence: x.perso.apparence === "origine" || estPiece(x.perso.apparence) ? x.perso.apparence : "", lieu: estPiece(x.perso.lieu) ? x.perso.lieu : "" };
   if (objet(x.reglages)) for (const k of Object.keys(REGLAGES)) if (typeof x.reglages[k] === "boolean") v.reglages[k] = x.reglages[k];
   if (objet(x.migration)) v.migration = { de: 1, faits: entier(x.migration.faits, 0, 1e6, 0), rejets: entier(x.migration.rejets, 0, 1e6, 0) };

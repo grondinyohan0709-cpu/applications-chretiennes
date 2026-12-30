@@ -64,6 +64,7 @@ export const CHEVEUX = {
 export const VERSETS = {
   titre: { texte: "Car sept fois le juste tombe, et il se relève", ref: "Proverbes 24.16a" },
   retour: { texte: "S’il tombe, il n’est pas terrassé, Car l’Éternel lui prend la main.", ref: "Psaume 37.24" },
+  brise: { texte: "L’Éternel est près de ceux qui ont le cœur brisé, Et il sauve ceux qui ont l’esprit dans l’abattement.", ref: "Psaume 34.19" },
   grace: { texte: "Car c’est par la grâce que vous êtes sauvés, par le moyen de la foi. Et cela ne vient pas de vous, c’est le don de Dieu.", ref: "Éphésiens 2.8" }
 };
 export const DU_JOUR = [

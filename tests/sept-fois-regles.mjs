@@ -39,6 +39,8 @@ console.log("ok    règles, visuels et listes");
 if (process.argv[2]) {
   const xml = readFileSync(process.argv[2], "utf8"), L = { Proverbes: "PRO", Psaume: "PSA", "Éphésiens": "EPH", Luc: "LUK", Galates: "GAL", Lamentations: "LAM", "1 Corinthiens": "1CO" };
   const mots = t => t.toLowerCase().replace("épuisés", "épuisées").replace(/œ/g, "oe").replace(/[^\p{L}]+/gu, " ").trim(); // « épuisés » : coquille connue de ce fichier
-  for (const v of [...DU_JOUR, ...Object.values(VERSETS)]) { const [, l, c, a, z, partie] = v.ref.match(/^(.+) (\d+)\.(\d+)(?:-(\d+))?(a)?$/); let t = ""; for (let n = +a; n <= +(z || a); n++) t += " " + xml.match(new RegExp(`id="b\\.${L[l]}\\.${c}\\.${n}"[^>]*>([^<]*)<`))[1]; partie ? assert(mots(t).startsWith(mots(v.texte)), v.ref) : assert.equal(mots(v.texte), mots(t), v.ref); }
+  // Dans certains psaumes, ce fichier suit la numérotation anglaise et donne celle de Segond entre parenthèses, « (34:19) » : c'est elle qui compte.
+  const chercher = (livre, c, n) => (xml.match(new RegExp(`id="b\\.${livre}\\.${c}\\.\\d+"[^>]*>\\s*\\(${c}:${n}\\)([^<]*)<`)) || xml.match(new RegExp(`id="b\\.${livre}\\.${c}\\.${n}"[^>]*>([^<]*)<`)))[1];
+  for (const v of [...DU_JOUR, ...Object.values(VERSETS)]) { const [, l, c, a, z, partie] = v.ref.match(/^(.+) (\d+)\.(\d+)(?:-(\d+))?(a)?$/); let t = ""; for (let n = +a; n <= +(z || a); n++) t += " " + chercher(L[l], c, n); partie ? assert(mots(t).startsWith(mots(v.texte)), v.ref) : assert.equal(mots(v.texte), mots(t), v.ref); }
   console.log("ok    versets");
 }
