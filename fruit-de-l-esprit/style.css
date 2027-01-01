@@ -166,3 +166,60 @@ details p { padding-bottom: var(--e4); }
 .suite { margin-top: var(--e7); padding-block: var(--e7); margin-bottom: calc(-92px - env(safe-area-inset-bottom)); padding-bottom: calc(92px + var(--e6) + env(safe-area-inset-bottom)); }
 .suite > * + * { margin-top: var(--e7); }
 dialog .champ { min-height: 180px; }
+
+/* Finition premium Semence — uniquement cette application. */
+:root {
+  --lait: #fffcf6; --or: #b68b49; --or-vif: #d3a657;
+  --or-texte: #76521c; --encre: #29251e; --c-texte: #50483e;
+  --c-doux: #655b4e; --c-trait: rgb(166 121 51 / .24);
+  --or-metal: linear-gradient(155deg,#f6dfa6 0%,#dcb66c 52%,#c39446 100%);
+  --ombre: 0 1px 2px rgb(65 43 14 / .05),0 12px 30px rgb(91 64 23 / .10);
+}
+#page { background:
+  radial-gradient(120% 540px at 90% 0, color-mix(in srgb,var(--teinte) 12%,#fff5dd),transparent 80%),
+  linear-gradient(#fffcf6,#fff 800px); }
+.bouton:not(.second):not(.danger) { border: 1px solid #b78b43; box-shadow: inset 0 1px 0 #fff0c8,0 6px 16px rgb(123 82 24 / .18); }
+.bouton.second { background: rgb(255 255 255 / .56); }
+.carte, dialog { border: 1px solid var(--c-trait); box-shadow: var(--ombre); }
+.scene {
+  max-width: 760px; margin: 0 auto; border-radius: 0 0 30px 30px;
+  --haut: color-mix(in oklab,#ffedc5 var(--jour),color-mix(in oklab,#b98b48 var(--aube),#121e1b));
+  --bas: color-mix(in oklab,#fffaf0 var(--jour),color-mix(in oklab,#f0d7a4 var(--aube),#181b18));
+  background: radial-gradient(ellipse at 50% 35%,rgb(209 170 92 / .14),transparent 70%),linear-gradient(155deg,var(--haut),var(--bas));
+  box-shadow: 0 15px 40px rgb(64 45 14 / .19),inset 0 -1px 0 rgb(222 190 120 / .35);
+}
+.ciel { opacity: calc(.30 + var(--clarte) * .70); background: radial-gradient(ellipse at 55% 25%,rgb(255 239 174 / .65),rgb(222 172 76 / .20) 36%,transparent 72%); }
+.ciel::after { opacity: calc(var(--clarte) * .34); }
+.arbre { width: min(94vw,480px,calc(45dvh + 16px)); }
+.arbre::before { left: 8%; right: 12%; bottom: -1%; height: 8%; background: radial-gradient(closest-side,rgb(0 0 0 / .48),transparent); }
+.tronc.ombre { filter: brightness(calc(.62 + var(--clarte) * .38)) saturate(calc(.70 + var(--clarte) * .30)); }
+.fruit img { filter: drop-shadow(0 5px 7px rgb(14 12 4 / .42)); }
+.fruit.vert:not(:has(.appel)) img { filter: saturate(.82) brightness(.91) drop-shadow(0 5px 7px rgb(14 12 4 / .42)); }
+.appel { padding: 5px 13px; border: 1px solid #d5b16a; box-shadow: 0 4px 14px rgb(0 0 0 / .32),inset 0 1px 0 #fff0c8; }
+.salon > .legende { margin-top: 30px; text-align: center; }
+.legende h1 { font-size: clamp(2rem,7.8vw,2.7rem); font-weight: 500; letter-spacing: .01em; text-transform: none; }
+.legende p { margin: 10px auto 0; max-width: 37ch; }
+.vignettes { gap: 12px; scroll-snap-type: x proximity; padding-block: 4px 22px; }
+.vignette,.vignette:nth-child(even) { flex-basis: clamp(135px,39vw,174px); height: 186px; margin-top: 0; border-radius: 19px; scroll-snap-align: start; background: radial-gradient(ellipse at 50% 45%,#fff9e8,#fffdf8 76%); box-shadow: 0 4px 14px rgb(113 79 25 / .09); }
+.vignette img { width: 79%; left: 10.5%; bottom: 30px; mask-image: none; -webkit-mask-image: none; filter: drop-shadow(0 7px 7px rgb(90 56 10 / .13)); }
+.vignette b { font-size: .95rem; left: 12px; right: 12px; bottom: 12px; text-align: center; }
+.vignette small { top: 12px; left: 12px; }
+.pastille { background: #f5e6c6; width: 29px; height: 29px; }
+.salon > .bloc.pile .parole { padding: 16px 0 16px 18px; border-left: 2px solid #c5a46d; }
+.tete .decor .vrai { filter: drop-shadow(0 16px 16px rgb(90 62 14 / .22)); }
+.tete .decor .echo,.guide .decor .echo { opacity: .13; }
+.fiche h1,.entete h1 { text-transform: none; font-weight: 500; letter-spacing: .005em; }
+.guide .barre { background: linear-gradient(#fffcf6 75%,transparent); }
+.contenu .parole blockquote { line-height: 1.42; }
+.feuille { border-radius: 26px 26px 0 0; box-shadow: 0 -1px 0 var(--c-trait),0 -9px 26px rgb(122 90 30 / .08); }
+.onglets { background: rgb(255 252 245 / .94); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 -5px 22px rgb(65 43 14 / .06); }
+.onglets a { min-height: 66px; padding-block: 6px; gap: 4px; }
+.onglets a[aria-current] .icone { padding: 5px 14px; box-sizing: content-box; margin-top: -3px; margin-bottom: -2px; border-radius: 18px; background: #f3e5c7; }
+@media (min-width: 780px) {
+  .scene { margin-top: 20px; border-radius: 30px; }
+  .salon > .legende { margin-top: 36px; }
+}
+@media (max-width: 360px) {
+  .vignette,.vignette:nth-child(even) { height: 176px; }
+  .onglets a { min-height: 60px; }
+}
